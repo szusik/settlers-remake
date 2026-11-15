@@ -152,6 +152,11 @@
 	<string name="game_menu_speed_normal">Normal</string>
 	<string name="game_menu_speed_fast">Fast</string>
 
+	<string name="connection_lost_title">Connection to server lost</string>
+	<string name="connection_lost_message">The game is paused. Quit, or continue without the server: the other human players will be controlled by the computer.</string>
+	<string name="connection_lost_continue">Continue offline</string>
+	<string name="connection_lost_quit">Quit</string>
+
 	<string name="no_saved_games">No saved games available</string>
 	<string name="resource_selection_dialog_title">Locate GFX and SND folders</string>
 	<string name="empty_directory">This directory is empty</string>

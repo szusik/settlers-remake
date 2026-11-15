@@ -20,7 +20,9 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import jsettlers.common.ai.EPlayerType;
 import jsettlers.common.logging.StatisticsStopWatch;
+import jsettlers.common.player.ECivilisation;
 import jsettlers.logic.constants.MatchConstants;
 import jsettlers.logic.map.grid.MainGrid;
 import jsettlers.logic.player.PlayerSetting;
@@ -41,8 +43,14 @@ public class AiExecutor implements INetworkTimerable {
 	private final StatisticsStopWatch applyLightRulesStopWatch = new StatisticsStopWatch();
 	private final StatisticsStopWatch applyHeavyRulesStopWatch = new StatisticsStopWatch();
 	private final ExecutorService statisticsUpdaterPool;
+	private final MainGrid mainGrid;
+	private final ITaskScheduler taskScheduler;
+	private final WhatToDoAiFactory aiFactory = new WhatToDoAiFactory();
 
 	public AiExecutor(PlayerSetting[] playerSettings, MainGrid mainGrid, ITaskScheduler taskScheduler) {
+		this.mainGrid = mainGrid;
+		this.taskScheduler = taskScheduler;
+
 		ExecutorService re;
 		try {
 			re = (ExecutorService) Executors.class.getMethod("newWorkStealingPool").invoke(null);
@@ -56,34 +64,40 @@ public class AiExecutor implements INetworkTimerable {
 		aiStatistics.updateStatistics();
 		this.lightWhatToDoAis = new ArrayList<>();
 		this.heavyWhatToDoAis = new ArrayList<>();
-		WhatToDoAiFactory aiFactory = new WhatToDoAiFactory();
 		for (byte playerId = 0; playerId < playerSettings.length; playerId++) {
 			PlayerSetting playerSetting = playerSettings[playerId];
 			if (playerSetting.isAvailable() && playerSetting.getPlayerType().isAi()) {
-				IWhatToDoAi whatToDoAi = aiFactory.buildWhatToDoAi(
-						playerSettings[playerId].getPlayerType(),
-						playerSettings[playerId].getCivilisation(),
-						aiStatistics,
-						mainGrid.getPartitionsGrid().getPlayer(playerId),
-						mainGrid,
-						mainGrid.getMovableGrid(),
-						taskScheduler);
-
-				lightWhatToDoAis.add(() -> {
-					whatToDoAi.applyLightRules();
-					return null;
-				});
-
-				heavyWhatToDoAis.add(() -> {
-					whatToDoAi.applyHeavyRules();
-					return null;
-				});
+				addAiPlayer(playerId, playerSetting.getPlayerType(), playerSetting.getCivilisation());
 			}
 		}
 	}
 
+	/**
+	 * Lets a computer player of the given type control the given player from now on. Used when the human players of a network match are lost.
+	 */
+	public synchronized void addAiPlayer(byte playerId, EPlayerType playerType, ECivilisation civilisation) {
+		IWhatToDoAi whatToDoAi = aiFactory.buildWhatToDoAi(
+				playerType,
+				civilisation,
+				aiStatistics,
+				mainGrid.getPartitionsGrid().getPlayer(playerId),
+				mainGrid,
+				mainGrid.getMovableGrid(),
+				taskScheduler);
+
+		lightWhatToDoAis.add(() -> {
+			whatToDoAi.applyLightRules();
+			return null;
+		});
+
+		heavyWhatToDoAis.add(() -> {
+			whatToDoAi.applyHeavyRules();
+			return null;
+		});
+	}
+
 	@Override
-	public void timerEvent() {
+	public synchronized void timerEvent() {
 		// every second
 		applyLightRulesStopWatch.restart();
 		try {

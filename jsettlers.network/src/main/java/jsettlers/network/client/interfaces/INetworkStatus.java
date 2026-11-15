@@ -29,6 +29,11 @@ public interface INetworkStatus {
 	boolean isConnected();
 
 	/**
+	 * @return True if the connection to the server broke during the running match and the game continues (or can continue) offline.
+	 */
+	boolean isConnectionLost();
+
+	/**
 	 * @return The id of the match. It is the same on all clients.
 	 */
 	String getMatchId();

@@ -65,7 +65,7 @@ public class ControlsAdapter implements ActionControls, DrawControls, SelectionC
 
 		androidControls = new AndroidControls(this);
 		mapContent = new MapContent(game, SOUND_PLAYER, ETextDrawPosition.MOBILE, androidControls);
-		gameMenu = new GameMenu(context, SOUND_PLAYER, this, new GameSpeedLiveData(gameClock, this), game.isMultiplayerGame());
+		gameMenu = new GameMenu(context, SOUND_PLAYER, this, new GameSpeedLiveData(gameClock, this), game);
 		graphicsGrid = game.getMap();
 
 		selectionGroups = new SelectionGroups(this);

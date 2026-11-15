@@ -21,6 +21,7 @@ import java.util.TimerTask;
 import android.arch.lifecycle.LiveData;
 import android.arch.lifecycle.MutableLiveData;
 import android.content.Context;
+import android.util.Log;
 import android.widget.Toast;
 
 import go.graphics.android.sound.AndroidSoundPlayer;
@@ -28,6 +29,7 @@ import java.util.function.Consumer;
 import jsettlers.common.action.Action;
 import jsettlers.common.action.EActionType;
 import jsettlers.common.action.SetSpeedAction;
+import jsettlers.common.ai.EPlayerType;
 import jsettlers.common.menu.IStartedGame;
 import jsettlers.main.android.R;
 import jsettlers.main.android.gameplay.gamemenu.GameSpeedLiveData;
@@ -48,7 +50,8 @@ public class GameMenu implements Consumer<IStartedGame> {
 	private final MutableLiveData<GameState> gameState = new MutableLiveData<>();
 	private final MutableLiveData<Boolean> pausedState = new MutableLiveData<>();
 	private final GameSpeedLiveData gameSpeedLiveData;
-	private final boolean isMultiplayer;
+	private final MutableLiveData<Boolean> connectionLost = new MutableLiveData<>();
+	private final IStartedGame game;
 
 	private Timer quitConfirmTimer;
 
@@ -57,15 +60,37 @@ public class GameMenu implements Consumer<IStartedGame> {
 			AndroidSoundPlayer soundPlayer,
 			ActionControls actionFireable,
 			GameSpeedLiveData gameSpeedLiveData,
-			boolean isMultiplayer) {
+			IStartedGame game) {
 		this.context = context;
 		this.soundPlayer = soundPlayer;
 		this.actionControls = actionFireable;
 		this.gameSpeedLiveData = gameSpeedLiveData;
-		this.isMultiplayer = isMultiplayer;
+		this.game = game;
 
 		pausedState.postValue(false);
 		gameState.postValue(GameState.PLAYING);
+		connectionLost.postValue(false);
+
+		game.setConnectionLostListener(() -> {
+			Log.w("JSettlers", "Connection to server lost, showing dialog");
+			connectionLost.postValue(true);
+		});
+	}
+
+	/**
+	 * @return True while the connection to the server of a network match is lost and the user has not yet decided how to go on.
+	 */
+	public LiveData<Boolean> getConnectionLost() {
+		return connectionLost;
+	}
+
+	/**
+	 * Continues the network match without the server. All other human players are replaced by computer players of the given type.
+	 */
+	public void continueWithoutServer(EPlayerType aiType) {
+		connectionLost.setValue(false);
+		// creating the computer players analyses the map, keep that off the UI thread
+		new Thread(() -> game.continueWithoutServer(aiType), "ContinueWithoutServer").start();
 	}
 
 	public LiveData<GameState> getGameState() {
@@ -141,7 +166,7 @@ public class GameMenu implements Consumer<IStartedGame> {
 	}
 
 	public boolean isMultiplayer() {
-		return isMultiplayer;
+		return game.isMultiplayerGame();
 	}
 
 	/**

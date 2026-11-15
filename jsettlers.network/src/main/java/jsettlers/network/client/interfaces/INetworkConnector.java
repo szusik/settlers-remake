@@ -48,4 +48,15 @@ public interface INetworkConnector {
 	 * @return The status of the network match or null if this connector doesn't use a network.
 	 */
 	INetworkStatus getNetworkStatus();
+
+	/**
+	 * Registers a listener that is called (on a network thread) when the connection to the server breaks during a running match. At that point the
+	 * game clock is paused and already switched to offline mode; tasks are then executed locally. If the connection is already lost, the listener
+	 * is called immediately.
+	 *
+	 * @param listener
+	 *            The listener or null to remove it.
+	 */
+	default void setConnectionLostListener(Runnable listener) {
+	}
 }

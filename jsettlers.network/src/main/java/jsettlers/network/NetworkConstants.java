@@ -90,6 +90,14 @@ public final class NetworkConstants {
 		 * The number of steps the server can run ahead of the clients.
 		 */
 		public static int LOCKSTEP_DEFAULT_LEAD_STEPS = 3;
+
+		/**
+		 * During a running match the server sends a lockstep every {@link #LOCKSTEP_PERIOD} ms. If nothing at all arrives for this many milliseconds,
+		 * the connection is considered lost. This detects connections that silently died (e.g. lost WiFi), which TCP itself may only notice after
+		 * minutes.
+		 */
+		public static long CONNECTION_TIMEOUT_MS = 30 * 1000;
+		public static long CONNECTION_CHECK_INTERVAL_MS = 1000;
 	}
 
 	/**

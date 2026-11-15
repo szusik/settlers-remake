@@ -27,6 +27,7 @@ import android.os.SystemClock;
 import android.support.v7.widget.AppCompatTextView;
 import android.util.AttributeSet;
 
+import jsettlers.common.CommitInfo;
 import jsettlers.input.GameSyncChecker;
 import jsettlers.network.NetworkConstants;
 import jsettlers.network.client.interfaces.INetworkStatus;
@@ -121,7 +122,8 @@ public class PerformanceOverlayView extends AppCompatTextView {
 		lastCpuTimeMs = cpuTimeMs;
 		lastWallTimeMs = wallTimeMs;
 
-		String text = String.format(Locale.ROOT, "RAM %d MB  CPU %.0f%%", readResidentMemoryKb() / 1024, cpuPercent);
+		String text = "BUILD " + CommitInfo.BUILD_TIME + " " + CommitInfo.COMMIT_HASH_SHORT + "\n"
+				+ String.format(Locale.ROOT, "RAM %d MB  CPU %.0f%%", readResidentMemoryKb() / 1024, cpuPercent);
 		if (networkStatus != null) {
 			text += "\n" + formatNetworkStatus(networkStatus);
 		}

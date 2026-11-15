@@ -29,6 +29,7 @@ import java.util.function.Consumer;
 
 import jsettlers.ai.highlevel.AiExecutor;
 import jsettlers.common.CommitInfo;
+import jsettlers.common.ai.EPlayerType;
 import jsettlers.common.CommonConstants;
 import jsettlers.common.logging.MultiplexingOutputStream;
 import jsettlers.common.map.IGraphicsGrid;
@@ -56,6 +57,7 @@ import jsettlers.logic.map.loading.MapLoadException;
 import jsettlers.logic.map.loading.MapLoader;
 import jsettlers.logic.movable.MovableManager;
 import jsettlers.logic.player.InitialGameState;
+import jsettlers.logic.player.Player;
 import jsettlers.logic.player.PlayerSetting;
 import jsettlers.logic.timer.RescheduleTimer;
 import jsettlers.main.replay.ReplayUtils;
@@ -178,8 +180,14 @@ public class JSettlersGame {
 		private EProgressState progressState;
 		private float progress;
 		private Consumer<IStartedGame> exitListener;
-		private boolean gameRunning;
+		private volatile boolean gameRunning;
 		private AiExecutor aiExecutor;
+		private GameSyncChecker syncChecker;
+
+		private final Object connectionLostLock = new Object();
+		private boolean connectionLost;
+		private boolean continuedWithoutServer;
+		private Runnable connectionLostListener;
 
 		@Override
 		public void run() {
@@ -192,6 +200,7 @@ public class JSettlersGame {
 				clearState();
 				MatchConstants.init(networkConnector.getGameClock(), initialGameState.getRandomSeed());
 				MatchConstants.setNetworkStatus(networkConnector.getNetworkStatus());
+				networkConnector.setConnectionLostListener(this::onConnectionLost);
 				try {
 					MatchConstants.clock().setReplayLogStream(createReplayFileStream());
 				} catch (IOException e) {
@@ -233,7 +242,7 @@ public class JSettlersGame {
 
 				INetworkStatus networkStatus = networkConnector.getNetworkStatus();
 				if (networkStatus != null) {
-					GameSyncChecker syncChecker = new GameSyncChecker(networkConnector.getTaskScheduler(), initialGameState.getPlayerId(), networkStatus.getPlayerName());
+					syncChecker = new GameSyncChecker(networkConnector.getTaskScheduler(), initialGameState.getPlayerId(), networkStatus.getPlayerName());
 					MatchConstants.setSyncChecker(syncChecker);
 					networkConnector.getGameClock().schedule(syncChecker, GameSyncChecker.CHECK_INTERVAL_MS);
 				}
@@ -256,6 +265,7 @@ public class JSettlersGame {
 					}
 				}
 
+				networkConnector.setConnectionLostListener(null);
 				networkConnector.shutdown();
 				mainGrid.stopThreads();
 				connector.shutdown();
@@ -283,6 +293,62 @@ public class JSettlersGame {
 
 		public AiExecutor getAiExecutor() {
 			return aiExecutor;
+		}
+
+		private void onConnectionLost() {
+			System.err.println("Connection to server lost. Game paused, waiting for the user to quit or continue without server.");
+			Runnable listener;
+			synchronized (connectionLostLock) {
+				connectionLost = true;
+				listener = connectionLostListener;
+			}
+			if (listener != null) {
+				listener.run();
+			}
+		}
+
+		@Override
+		public void setConnectionLostListener(Runnable listener) {
+			boolean alreadyLost;
+			synchronized (connectionLostLock) {
+				connectionLostListener = listener;
+				alreadyLost = connectionLost && !continuedWithoutServer;
+			}
+			if (alreadyLost && listener != null) {
+				listener.run();
+			}
+		}
+
+		@Override
+		public void continueWithoutServer(EPlayerType aiType) {
+			if (aiType == null || !aiType.isAi()) {
+				throw new IllegalArgumentException("Not a computer player type: " + aiType);
+			}
+
+			synchronized (connectionLostLock) {
+				if (!connectionLost || continuedWithoutServer || !gameRunning) {
+					return;
+				}
+				continuedWithoutServer = true;
+			}
+
+			if (syncChecker != null) { // there is nobody left to compare the game state with
+				networkConnector.getGameClock().remove(syncChecker);
+			}
+
+			byte ownPlayerId = initialGameState.getPlayerId();
+			Player[] players = mainGrid.getPartitionsGrid().getPlayers();
+			for (byte playerId = 0; playerId < players.length; playerId++) {
+				Player player = players[playerId];
+				if (playerId != ownPlayerId && player != null && player.getPlayerType() == EPlayerType.HUMAN) {
+					System.out.println("Player " + playerId + " is taken over by computer player " + aiType);
+					player.setPlayerType(aiType); // this way a saved game also contains the computer player
+					aiExecutor.addAiPlayer(playerId, aiType, player.getCivilisation());
+				}
+			}
+
+			System.out.println("Continuing without server.");
+			networkConnector.getGameClock().setPausing(false);
 		}
 
 		private DataOutputStream createReplayFileStream() throws IOException {

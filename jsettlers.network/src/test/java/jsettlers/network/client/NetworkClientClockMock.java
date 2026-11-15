@@ -98,6 +98,16 @@ public class NetworkClientClockMock implements INetworkClientClock {
 	}
 
 	@Override
+	public void switchToOfflineMode() {
+		throw new UnsupportedOperationException("not mocked");
+	}
+
+	@Override
+	public void scheduleLocalTask(TaskPacket task) {
+		throw new UnsupportedOperationException("not mocked");
+	}
+
+	@Override
 	public void setTaskExecutor(ITaskExecutor taskExecutor) {
 		throw new UnsupportedOperationException("not mocked");
 	}

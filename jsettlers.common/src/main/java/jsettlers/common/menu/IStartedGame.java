@@ -15,6 +15,8 @@
 package jsettlers.common.menu;
 
 import java.util.function.Consumer;
+
+import jsettlers.common.ai.EPlayerType;
 import jsettlers.common.map.IGraphicsGrid;
 import jsettlers.common.player.IEndgameStatistic;
 import jsettlers.common.player.IInGamePlayer;
@@ -54,4 +56,21 @@ public interface IStartedGame {
 	boolean isShutdownFinished();
 
 	boolean isMultiplayerGame();
+
+	/**
+	 * Registers a listener that is called when the connection to the server of a network match is lost. The game is paused at that point and
+	 * waits until either {@link #continueWithoutServer(EPlayerType)} is called or the game is exited. The listener may be called from any thread and
+	 * is called immediately if the connection is already lost.
+	 */
+	default void setConnectionLostListener(Runnable listener) {
+	}
+
+	/**
+	 * Continues a network match whose server connection was lost as a local game. All other human players are taken over by computer players.
+	 *
+	 * @param aiType
+	 *            The type of the computer players replacing the other human players.
+	 */
+	default void continueWithoutServer(EPlayerType aiType) {
+	}
 }

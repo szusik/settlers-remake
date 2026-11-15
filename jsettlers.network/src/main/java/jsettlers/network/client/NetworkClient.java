@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Timer;
+import java.util.TimerTask;
 
 import jsettlers.network.NetworkConstants;
 import jsettlers.network.NetworkConstants.ENetworkKey;
@@ -72,6 +73,10 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 	private volatile MatchInfoPacket matchInfo;
 	private volatile TimeSynchronizationListener timeSynchronizationListener;
 
+	private volatile boolean closeRequested = false;
+	private volatile boolean connectionLost = false;
+	private Runnable connectionLostListener;
+
 	/**
 	 * 
 	 * @param channel
@@ -90,7 +95,12 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 	NetworkClient(AsyncChannel channel, final IChannelClosedListener channelClosedListener, INetworkClientClock gameClock) {
 		this.channel = channel;
 		channel.setChannelClosedListener(() -> {
-			close();
+			System.out.println("NetworkClient: channel closed. state: " + state + " closeRequested: " + closeRequested);
+			if (state == EPlayerState.IN_RUNNING_MATCH && !closeRequested) {
+				connectionLostDuringMatch();
+			} else {
+				close();
+			}
 
 			if (channelClosedListener != null)
 				channelClosedListener.channelClosed();
@@ -218,7 +228,11 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 
 	@Override
 	public void scheduleTask(TaskPacket task) {
-		channel.sendPacketAsync(NetworkConstants.ENetworkKey.SYNCHRONOUS_TASK, task);
+		if (connectionLost) {
+			clock.scheduleLocalTask(task);
+		} else {
+			channel.sendPacketAsync(NetworkConstants.ENetworkKey.SYNCHRONOUS_TASK, task);
+		}
 	}
 
 	private <T extends Packet> DefaultClientPacketListener<T> generateDefaultListener(ENetworkKey key, Class<T> classType,
@@ -233,10 +247,68 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 
 	@Override
 	public void close() {
+		closeRequested = true;
 		state = EPlayerState.DISCONNECTED;
 		timer.cancel();
 		channel.close();
-		clock.stopExecution();
+		if (!connectionLost) { // after a lost connection the game may go on offline, only shutdown() may stop the clock then
+			clock.stopExecution();
+		}
+	}
+
+	/**
+	 * The connection to the server broke while the match was running. Instead of stopping the game, the clock is paused and switched to offline
+	 * mode, so the user can decide whether to quit or to continue without the server.
+	 */
+	private void connectionLostDuringMatch() {
+		System.err.println("Connection to server lost during running match.");
+		state = EPlayerState.DISCONNECTED;
+		timer.cancel();
+		channel.close();
+
+		clock.setPausing(true);
+		connectionLost = true;
+		clock.switchToOfflineMode();
+
+		Runnable listener;
+		synchronized (this) {
+			listener = connectionLostListener;
+		}
+		if (listener != null) {
+			listener.run();
+		}
+	}
+
+	@Override
+	public void setConnectionLostListener(Runnable listener) {
+		boolean alreadyLost;
+		synchronized (this) {
+			connectionLostListener = listener;
+			alreadyLost = connectionLost;
+		}
+		if (alreadyLost && listener != null) {
+			listener.run();
+		}
+	}
+
+	@Override
+	public boolean isConnectionLost() {
+		return connectionLost;
+	}
+
+	private void startConnectionWatchdog() {
+		channel.resetLastReceiveTime();
+		timer.schedule(new TimerTask() {
+			@Override
+			public void run() {
+				long silentMs = System.currentTimeMillis() - channel.getLastReceiveTimeMs();
+				if (silentMs > NetworkConstants.Client.CONNECTION_TIMEOUT_MS && !channel.isClosed()) {
+					System.err.println("No data received from server for " + silentMs + " ms. Closing connection.");
+					cancel();
+					channel.close(); // the channel thread then reports the closed channel
+				}
+			}
+		}, NetworkConstants.Client.CONNECTION_CHECK_INTERVAL_MS, NetworkConstants.Client.CONNECTION_CHECK_INTERVAL_MS);
 	}
 
 	void identifiedUserEvent() {
@@ -272,6 +344,7 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 
 		startTimeSynchronization(clock);
 		channel.initPinging();
+		startConnectionWatchdog();
 	}
 
 	private void startTimeSynchronization(ISynchronizableClock clock) {
@@ -327,6 +400,7 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 	@Override
 	public void shutdown() {
 		close();
+		clock.stopExecution();
 	}
 
 	@Override
@@ -336,6 +410,10 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 
 	@Override
 	public boolean haveAllPlayersStartFinished() {
+		if (connectionLost) { // the other players will never report anything anymore
+			return true;
+		}
+
 		boolean allStartFinished = true;
 		for (PlayerInfoPacket currPlayer : matchInfo.getPlayers()) {
 			allStartFinished = allStartFinished && currPlayer.isStartFinished();

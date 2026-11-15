@@ -316,6 +316,26 @@ public final class NetworkTimer extends TimerTask implements INetworkClientClock
 		}
 	}
 
+	@Override
+	public void switchToOfflineMode() {
+		synchronized (tasks) {
+			maxAllowedLockstep = Integer.MAX_VALUE;
+		}
+
+		synchronized (lockstepLock) {
+			lockstepLock.notifyAll();
+		}
+	}
+
+	@Override
+	public void scheduleLocalTask(TaskPacket task) {
+		synchronized (tasks) {
+			// the packet is created for this clock, so it must not be shifted by the lockstep offset
+			int targetLockstep = time / NetworkConstants.Client.LOCKSTEP_PERIOD + 2;
+			scheduleShiftedPacket(new SyncTasksPacket(targetLockstep, Collections.singletonList(task)));
+		}
+	}
+
 	private SyncTasksPacket shiftLockstep(SyncTasksPacket packet) {
 		return lockstepOffset == 0 ? packet : new SyncTasksPacket(packet.getLockstepNumber() + lockstepOffset, packet.getTasks());
 	}

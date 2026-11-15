@@ -16,6 +16,7 @@ package jsettlers.network.client;
 
 import jsettlers.network.client.interfaces.IGameClock;
 import jsettlers.network.client.task.ISyncTasksPacketScheduler;
+import jsettlers.network.client.task.packets.TaskPacket;
 import jsettlers.network.client.time.ISynchronizableClock;
 
 /**
@@ -45,4 +46,14 @@ public interface INetworkClientClock extends IGameClock, ISynchronizableClock, I
 	 * @return The total time in milliseconds the clock had to wait for locksteps.
 	 */
 	long getLockstepWaitTimeInMs();
+
+	/**
+	 * Lets the clock run without a server: it no longer waits for locksteps. Wakes up the clock if it is currently waiting for one.
+	 */
+	void switchToOfflineMode();
+
+	/**
+	 * Schedules the given task directly in this clock, without sending it to a server. Only valid after {@link #switchToOfflineMode()}.
+	 */
+	void scheduleLocalTask(TaskPacket task);
 }

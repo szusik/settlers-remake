@@ -64,6 +64,8 @@ public class Channel implements Runnable, IRoundTripTimeSupplier {
 
 	private boolean started;
 
+	private volatile long lastReceiveTimeMs = System.currentTimeMillis();
+
 	/**
 	 * Creates a new Channel with the given socket as the underlying communication method.
 	 * 
@@ -157,6 +159,7 @@ public class Channel implements Runnable, IRoundTripTimeSupplier {
 				int length = inStream.readInt();
 
 				DataInputStream bufferIn = readBytesToBuffer(inStream, length);
+				lastReceiveTimeMs = System.currentTimeMillis();
 
 				IChannelListener listener = listenerRegistry.get(key);
 
@@ -269,6 +272,20 @@ public class Channel implements Runnable, IRoundTripTimeSupplier {
 
 	public boolean isClosed() {
 		return socket.isClosed();
+	}
+
+	/**
+	 * @return The value of {@link System#currentTimeMillis()} when the last packet was completely received (or when this channel was created).
+	 */
+	public long getLastReceiveTimeMs() {
+		return lastReceiveTimeMs;
+	}
+
+	/**
+	 * Resets the time of the last received packet to now. Used before starting to watch the connection.
+	 */
+	public void resetLastReceiveTime() {
+		lastReceiveTimeMs = System.currentTimeMillis();
 	}
 
 	public boolean isStarted() {

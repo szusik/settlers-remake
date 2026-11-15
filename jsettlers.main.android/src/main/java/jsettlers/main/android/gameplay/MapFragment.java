@@ -81,6 +81,7 @@ import jsettlers.main.android.gameplay.navigation.MenuNavigator;
 @OptionsMenu(R.menu.game)
 public class MapFragment extends Fragment implements SelectionListener, BackPressedListener, MenuNavigator {
 	private static final String TAG_GAME_MENU_DIALOG = "com.jsettlers.gamemenufragment";
+	private static final String TAG_CONNECTION_LOST_DIALOG = "com.jsettlers.connectionlostfragment";
 	private static final String TAG_FRAGMENT_SELECTION_MENU = "com.jsettlers.selectionmenufragment";
 	private static final String TAG_FRAGMENT_BUILDINGS_MENU = "com.jsettlers.buildingsmenufragment";
 	private static final String TAG_FRAGMENT_GOODS_MENU = "com.jsettlers.goodsmenufragment";
@@ -136,7 +137,19 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 	void registerObservers() {
 		gameMenu.isPausedState().observe(this, pauseObserver);
 		gameMenu.getGameState().observeForever(gameStateObserver);
+		gameMenu.getConnectionLost().observe(this, this::showConnectionLostDialog);
 		selectionGroups.getGroupNumbers().observe(this, this::showSelectionGroups);
+	}
+
+	private void showConnectionLostDialog(Boolean connectionLost) {
+		if (connectionLost != Boolean.TRUE || getChildFragmentManager().isStateSaved()
+				|| getChildFragmentManager().findFragmentByTag(TAG_CONNECTION_LOST_DIALOG) != null) {
+			return;
+		}
+
+		dismissMenu();
+		dismissGameMenu();
+		ConnectionLostDialog.create().show(getChildFragmentManager(), TAG_CONNECTION_LOST_DIALOG);
 	}
 
 	private void showSelectionGroups(List<Integer> groupNumbers) {
@@ -181,6 +194,7 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 		if (gameMenu.isPausedState().getValue() == Boolean.FALSE) {
 			gameMenu.unMute();
 		}
+		showConnectionLostDialog(gameMenu.getConnectionLost().getValue()); // in case the event arrived while the state was saved
 	}
 
 	@Override
