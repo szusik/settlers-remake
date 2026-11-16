@@ -124,11 +124,15 @@ public class PerformanceOverlayView extends AppCompatTextView {
 
 		String text = "BUILD " + CommitInfo.BUILD_TIME + " " + CommitInfo.COMMIT_HASH_SHORT + "\n"
 				+ String.format(Locale.ROOT, "RAM %d MB  CPU %.0f%%", readResidentMemoryKb() / 1024, cpuPercent);
-		if (networkStatus != null) {
-			text += "\n" + formatNetworkStatus(networkStatus);
-		}
-		if (syncChecker != null) {
-			text += "\n" + formatSyncCheck(syncChecker);
+		if (networkStatus != null && networkStatus.isConnectionLost()) { // offline: timing, sync and the other players are meaningless now
+			text += "\nNET OFFLINE (server connection lost)";
+		} else {
+			if (networkStatus != null) {
+				text += "\n" + formatNetworkStatus(networkStatus);
+			}
+			if (syncChecker != null) {
+				text += "\n" + formatSyncCheck(syncChecker);
+			}
 		}
 		setText(text);
 		postDelayed(updateRunnable, UPDATE_INTERVAL_MS);
