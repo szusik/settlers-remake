@@ -82,6 +82,9 @@
 	<string name="menu_join">Unirse</string>
 	<string name="menu_load">Cargar</string>
 	<string name="menu_multi_player_info">Desafía a tus amigos en móvil, tablet u ordenador.</string>
+	<string name="menu_multi_player_addresses">Tu IP es %1$s. Unirse está configurado para conectar con %2$s.</string>
+	<string name="menu_multi_player_address_own_server">este dispositivo (servidor propio en marcha)</string>
+	<string name="menu_multi_player_ip_unknown">desconocida</string>
 	<string name="menu_multi_player_title">Multijugador</string>
 	<string name="menu_new">Nuevo</string>
 	<string name="menu_single_player_info">Inicia una partida contra la IA.</string>
@@ -119,4 +122,9 @@
 	<string name="goods_stock_title">Configuración Global de Almacenamiento</string>
 
 	<string name="game_menu_skip_minute">Avanzar un minuto</string>
+
+	<string name="connection_lost_title">Conexión con el servidor perdida</string>
+	<string name="connection_lost_message">La partida está en pausa. Sal, o continúa sin el servidor: el ordenador controlará a los demás jugadores humanos.</string>
+	<string name="connection_lost_continue">Continuar sin conexión</string>
+	<string name="connection_lost_quit">Salir</string>
 </resources>

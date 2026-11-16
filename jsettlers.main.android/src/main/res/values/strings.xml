@@ -117,6 +117,9 @@
 
 	<string name="menu_multi_player_title">Multi-Player</string>
 	<string name="menu_multi_player_info">Challenge your friends on phone, tablet or desktop.</string>
+	<string name="menu_multi_player_addresses">Your IP is %1$s. Join is configured to reach %2$s.</string>
+	<string name="menu_multi_player_address_own_server">this device (own server running)</string>
+	<string name="menu_multi_player_ip_unknown">unknown</string>
 
 	<string name="menu_game_in_progress">Game in progress</string>
 	<string name="menu_new">Start</string>

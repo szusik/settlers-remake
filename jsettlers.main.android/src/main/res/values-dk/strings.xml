@@ -82,6 +82,9 @@
 	<string name="menu_join">Deltag</string>
 	<string name="menu_load">Hent</string>
 	<string name="menu_multi_player_info">Udfordr dine venner på mobil, tablet og desktop</string>
+	<string name="menu_multi_player_addresses">Din IP er %1$s. Deltag er sat op til at nå adressen %2$s.</string>
+	<string name="menu_multi_player_address_own_server">denne enhed (egen server kører)</string>
+	<string name="menu_multi_player_ip_unknown">ukendt</string>
 	<string name="menu_multi_player_title">Netværksspil</string>
 	<string name="menu_new">Ny</string>
 	<string name="menu_single_player_info">Start et spil med computerstyrede modstandere.</string>
@@ -119,4 +122,9 @@
 	<string name="goods_stock_title">Global varehusindstillinger</string>
 
 	<string name="game_menu_skip_minute">Spring ét minut over</string>
+
+	<string name="connection_lost_title">Forbindelsen til serveren er mistet</string>
+	<string name="connection_lost_message">Spillet er sat på pause. Afslut, eller fortsæt uden serveren: de andre menneskelige spillere styres så af computeren.</string>
+	<string name="connection_lost_continue">Fortsæt offline</string>
+	<string name="connection_lost_quit">Afslut</string>
 </resources>
