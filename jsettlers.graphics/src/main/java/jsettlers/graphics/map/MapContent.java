@@ -21,6 +21,7 @@ import java.util.BitSet;
 import go.graphics.EPrimitiveType;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -54,6 +55,7 @@ import jsettlers.common.action.ScreenChangeAction;
 import jsettlers.common.menu.ISelectionGroupStore;
 import jsettlers.common.action.SelectAreaAction;
 import jsettlers.common.action.SelectBuildingAction;
+import jsettlers.common.action.SelectMovablesAction;
 import jsettlers.common.action.ShowConstructionMarksAction;
 import jsettlers.common.buildings.BuildingVariant;
 import jsettlers.common.buildings.EBuildingType;
@@ -74,6 +76,7 @@ import jsettlers.common.menu.UIState;
 import jsettlers.common.action.EMoveToType;
 import jsettlers.common.action.MoveToAction;
 import jsettlers.common.menu.messages.IMessage;
+import jsettlers.common.movable.EMovableType;
 import jsettlers.common.movable.IGraphicsMovable;
 import jsettlers.common.player.IPlayer;
 import jsettlers.common.position.FloatRectangle;
@@ -90,6 +93,7 @@ import jsettlers.graphics.action.ActionThreadBlockingListener;
 import jsettlers.graphics.font.FontDrawerFactory;
 import jsettlers.graphics.localization.Labels;
 import jsettlers.graphics.map.controls.IControls;
+import jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.WorkerTileClick;
 import jsettlers.graphics.map.controls.original.OriginalControls;
 import jsettlers.graphics.map.draw.Background;
 import jsettlers.graphics.map.draw.DrawConstants;
@@ -230,6 +234,8 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 	private UIPoint currentSelectionAreaEnd;
 	private boolean actionThreadIsSlow;
 	private long lastSelectPointTime = 0;
+	private WorkerTileClick lastWorkerTile;
+	private long lastWorkerTileClickTime;
 	private ShortPoint2D lastSelectPointPos = null;
 
 	private UIPoint currentSelectionAreaStart;
@@ -914,6 +920,24 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 	}
 
 	private Optional<Action> getActionForCommand(GOCommandEvent commandEvent) {
+		Optional<Action> action = getActionAtCommandPosition(commandEvent);
+		if (action.orElse(null) instanceof WorkerTileClick) {
+			WorkerTileClick tile = (WorkerTileClick) action.get();
+			long now = System.nanoTime();
+			if (commandEvent.isSelecting() && tile == lastWorkerTile
+					&& now - lastWorkerTileClickTime < DOUBLE_CLICK_TIME * 1_000_000L) {
+				lastWorkerTile = null;
+				return action;
+			}
+			lastWorkerTile = commandEvent.isSelecting() ? tile : null;
+			lastWorkerTileClickTime = now;
+			return Optional.empty();
+		}
+		lastWorkerTile = null;
+		return action;
+	}
+
+	private Optional<Action> getActionAtCommandPosition(GOCommandEvent commandEvent) {
 		UIPoint position = commandEvent.getCommandPosition();
 		if (commandEvent.isSelecting()) {
 			Optional<Action> warningAction = getBuildingWarningAction(position);
@@ -1167,6 +1191,23 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 		musicManager.stopMusic();
 		backgroundSound.stop();
 		controls.stop();
+	}
+
+	public void selectVisibleWorkers(Set<EMovableType> types) {
+		Set<Integer> ids = new HashSet<>();
+		byte playerId = localPlayer.getPlayerId();
+		context.getScreenArea().stream().filterBounds(width, height).forEach((x, y) -> {
+			IGraphicsMovable worker = map.getMovableAt(x, y);
+			if (worker != null && worker.isAlive() && worker.getPlayer().getPlayerId() == playerId
+					&& types.contains(worker.getMovableType())
+					&& map.getVisibleStatus(x, y) > CommonConstants.FOG_OF_WAR_EXPLORED
+					&& isOnScreen(worker.getPosition())) {
+				ids.add(worker.getID());
+			}
+		});
+		if (!ids.isEmpty()) {
+			getInterfaceConnector().fireAction(new SelectMovablesAction(ids));
+		}
 	}
 
 	/**

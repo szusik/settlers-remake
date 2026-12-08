@@ -14,21 +14,30 @@
  */
 package jsettlers.graphics.map.controls.original.panel.content.settlers.statistics;
 
+import go.graphics.GLDrawContext;
 import go.graphics.text.EFontSize;
+import jsettlers.common.action.Action;
+import jsettlers.common.images.ImageLink;
 import jsettlers.common.movable.EMovableType;
 import jsettlers.common.player.IInGamePlayer;
 import jsettlers.common.player.ISettlerInformation;
 import jsettlers.graphics.action.ActionFireable;
+import jsettlers.graphics.action.ExecutableAction;
 import jsettlers.graphics.map.controls.original.panel.content.AbstractContentProvider;
 import jsettlers.graphics.map.controls.original.panel.content.ESecondaryTabType;
 import jsettlers.graphics.map.controls.original.panel.content.updaters.UiContentUpdater.IUiContentReceiver;
 import jsettlers.graphics.map.controls.original.panel.content.updaters.UiPlayerDependingContentUpdater;
+import jsettlers.graphics.map.draw.ImageProvider;
+import jsettlers.graphics.ui.Button;
 import jsettlers.graphics.ui.Label;
 import jsettlers.graphics.ui.UIElement;
 import jsettlers.graphics.ui.UIPanel;
 import jsettlers.graphics.ui.layout.StatisticLayoutRomans;
 
+import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -40,7 +49,21 @@ import java.util.stream.Stream;
  */
 public class SettlersStatisticsPanel extends AbstractContentProvider implements IUiContentReceiver<ISettlerInformation> {
 
+	private static final Set<EMovableType> OTHER_WORKERS = EnumSet.of(
+		EMovableType.PIG_FARMER, EMovableType.DOCKWORKER,
+		EMovableType.FARMER, EMovableType.LUMBERJACK,
+		EMovableType.SAWMILLER, EMovableType.FISHERMAN,
+		EMovableType.WATERWORKER, EMovableType.BAKER,
+		EMovableType.MINER,EMovableType.SLAUGHTERER,
+		EMovableType.MILLER, EMovableType.SMITH,
+		EMovableType.FORESTER, EMovableType.MELTER,
+		EMovableType.WINEGROWER, EMovableType.CHARCOAL_BURNER,
+		EMovableType.STONECUTTER, EMovableType.BREWER,
+		EMovableType.RICE_FARMER, EMovableType.DISTILLER,
+		EMovableType.ALCHEMIST, EMovableType.MEAD_BREWER);
+
 	private UIPanel panel;
+	private Consumer<Set<EMovableType>> selectVisibleWorkers;
 	private final UiPlayerDependingContentUpdater<ISettlerInformation> uiContentUpdater = new UiPlayerDependingContentUpdater<>(IInGamePlayer::getSettlerInformation);
 	private IInGamePlayer player;
 
@@ -49,9 +72,40 @@ public class SettlersStatisticsPanel extends AbstractContentProvider implements 
 	}
 
 	public void setPlayer(IInGamePlayer player) {
-		panel = new StatisticLayoutRomans(null, player.getCivilisation())._root;
+		StatisticLayoutRomans layout = new StatisticLayoutRomans(null, player.getCivilisation());
+		panel = layout._root;
+		bindWorkerTile(layout.bearer, layout.bearerCount, EnumSet.of(EMovableType.BEARER));
+		bindWorkerTile(layout.digger, layout.diggerCount, EnumSet.of(EMovableType.DIGGER));
+		bindWorkerTile(layout.builder, layout.builderCount, EnumSet.of(EMovableType.BRICKLAYER));
+		bindWorkerTile(layout.otherWorkers, layout.otherWorkerCount, OTHER_WORKERS);
+		bindWorkerTile(layout.geologist, layout.geologistCount, EnumSet.of(EMovableType.GEOLOGIST));
+		bindWorkerTile(layout.thief, layout.thiefCount, EnumSet.of(EMovableType.THIEF));
+		bindWorkerTile(layout.pioneer, layout.pioneerCount, EnumSet.of(EMovableType.PIONEER));
 		this.player = player;
 		uiContentUpdater.updatePlayer(player);
+	}
+
+	public void setWorkerSelectionHandler(Consumer<Set<EMovableType>> handler) {
+		selectVisibleWorkers = handler;
+	}
+
+	private void bindWorkerTile(Button icon, NamedLabel count, Set<EMovableType> types) {
+		Action action = new WorkerTileClick(() -> selectVisibleWorkers.accept(types));
+		icon.setAction(action);
+		count.clickAction = action;
+	}
+
+	public static final class WorkerTileClick extends ExecutableAction {
+		private final Runnable selectWorkers;
+
+		private WorkerTileClick(Runnable selectWorkers) {
+			this.selectWorkers = selectWorkers;
+		}
+
+		@Override
+		public void execute() {
+			selectWorkers.run();
+		}
 	}
 
 	@Override
@@ -71,7 +125,7 @@ public class SettlersStatisticsPanel extends AbstractContentProvider implements 
 	@Override
 	public void update(ISettlerInformation settlerInformation) {
 		int soldierCount = calculateSoldiersCount(settlerInformation);
-		int genericWorker = calculateGenericWorkersCount(settlerInformation);
+		int genericWorker = calculateMovableCount(settlerInformation, OTHER_WORKERS);
 		int civilianCount = calculateCiviliansCount(settlerInformation, genericWorker);
 
 		for (UIElement element : panel.getChildren()) {
@@ -152,20 +206,6 @@ public class SettlersStatisticsPanel extends AbstractContentProvider implements 
 		return genericWorker + calculateMovableCount(settlerInformation, EMovableType.BEARER, EMovableType.DIGGER, EMovableType.BRICKLAYER);
 	}
 
-	private int calculateGenericWorkersCount(ISettlerInformation settlerInformation) {
-		return calculateMovableCount(settlerInformation,
-				EMovableType.PIG_FARMER, EMovableType.DOCKWORKER,
-				EMovableType.FARMER, EMovableType.LUMBERJACK,
-				EMovableType.SAWMILLER, EMovableType.FISHERMAN,
-				EMovableType.WATERWORKER,EMovableType.BAKER,
-				EMovableType.MINER,EMovableType.SLAUGHTERER,
-				EMovableType.MILLER, EMovableType.SMITH,
-				EMovableType.FORESTER, EMovableType.MELTER,
-				EMovableType.WINEGROWER, EMovableType.CHARCOAL_BURNER,
-				EMovableType.STONECUTTER, EMovableType.BREWER,
-				EMovableType.RICE_FARMER, EMovableType.DISTILLER,
-				EMovableType.ALCHEMIST, EMovableType.MEAD_BREWER);
-	}
 
 	private int calculateMovableCount(ISettlerInformation settlerInformation, Set<EMovableType> movableTypes) {
 		return movableTypes.stream().mapToInt(settlerInformation::getMovableCount).sum();
@@ -185,12 +225,29 @@ public class SettlersStatisticsPanel extends AbstractContentProvider implements 
 		uiContentUpdater.stop();
 	}
 
+	public static final class SettlerIcon extends Button {
+		public SettlerIcon(ImageLink image, String description) {
+			super(image, description);
+		}
+
+		@Override
+		protected void drawBackground(GLDrawContext gl) {
+			drawAtRect(gl, ImageProvider.getInstance().getHighResolutionGuiImage(getBackgroundImage()), getPosition());
+		}
+	}
+
 	public static class NamedLabel extends Label {
-		private String name;
+		private final String name;
+		private Action clickAction;
 
 		public NamedLabel(String name) {
 			super("0", EFontSize.NORMAL);
 			this.name = name;
+		}
+
+		@Override
+		public Optional<Action> getAction(float relativeX, float relativeY) {
+			return Optional.ofNullable(clickAction);
 		}
 
 		public String getName() {

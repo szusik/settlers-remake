@@ -30,7 +30,7 @@
         <image file="3" image="0" sequence="3" type="GUI"/>
     </element>
 
-    <element class="jsettlers.graphics.ui.Button" height="18" width="18" x="102" y="236">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="18" width="18" x="102" y="236">
         <image file="14" image="0" sequence="111" type="GUI"/>
         <localized label="settler_stats_soldier"/>
     </element>
@@ -39,40 +39,40 @@
     </element>
 
     <!-- Row 1 -->
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="13" y="276">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="13" y="276" id="bearer">
         <mappedImage type="SETTLER_GUI" movableType="BEARER"/>
         <localized label="movable_BEARER"/>
     </element>
-    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="35" maxy="320" x="13" y="312">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="35" maxy="320" x="13" y="312" id="bearerCount">
         <localized label="stat_bearer"/>
     </element>
 
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="42" y="276">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="42" y="276" id="digger">
         <mappedImage type="SETTLER_GUI" movableType="DIGGER"/>
         <localized label="movable_DIGGER"/>
     </element>
-    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="64" maxy="320" x="42" y="312">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="64" maxy="320" x="42" y="312" id="diggerCount">
         <localized label="stat_digger"/>
     </element>
 
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="71" y="276">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="71" y="276" id="builder">
         <mappedImage type="SETTLER_GUI" movableType="BRICKLAYER"/>
         <localized label="movable_BRICKLAYER"/>
     </element>
-    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="93" maxy="320" x="71" y="312">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="93" maxy="320" x="71" y="312" id="builderCount">
         <localized label="stat_builder"/>
     </element>
 
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="100" y="276">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="100" y="276" id="otherWorkers">
         <mappedImage type="SETTLER_GUI" movableType="SMITH"/>
         <localized label="settler_stats_worker"/>
     </element>
-    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="122" maxy="320" x="100" y="312">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="122" maxy="320" x="100" y="312" id="otherWorkerCount">
         <localized label="stat_other"/>
     </element>
 
     <!-- Row 2 -->
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="13" y="330">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="13" y="330">
         <mappedImage type="SETTLER_GUI" movableType="SWORDSMAN_L1"/>
         <localized label="soldier_SWORDSMAN"/>
     </element>
@@ -80,7 +80,7 @@
         <localized label="stat_swordsman"/>
     </element>
 
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="42" y="330">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="42" y="330">
         <mappedImage type="SETTLER_GUI" movableType="BOWMAN_L1"/>
         <localized label="soldier_BOWMAN"/>
     </element>
@@ -88,7 +88,7 @@
         <localized label="stat_bowman"/>
     </element>
 
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="71" y="330">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="71" y="330">
         <mappedImage type="SETTLER_GUI" movableType="PIKEMAN_L1"/>
         <localized label="soldier_PIKEMAN"/>
     </element>
@@ -96,7 +96,7 @@
         <localized label="stat_pikeman"/>
     </element>
 
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="100" y="330">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="100" y="330">
         <mappedImage type="SETTLER_GUI" movableType="MAGE"/>
         <localized label="movable_MAGE"/>
     </element>
@@ -105,27 +105,27 @@
     </element>
 
     <!-- Row 3 -->
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="13" y="384">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="13" y="384" id="geologist">
         <mappedImage type="SETTLER_GUI" movableType="GEOLOGIST"/>
         <localized label="movable_GEOLOGIST"/>
     </element>
-    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="35" maxy="428" x="13" y="420">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="35" maxy="428" x="13" y="420" id="geologistCount">
         <localized label="stat_geo"/>
     </element>
 
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="42" y="384">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="42" y="384" id="thief">
         <mappedImage type="SETTLER_GUI" movableType="THIEF"/>
         <localized label="movable_THIEF"/>
     </element>
-    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="64" maxy="428" x="42" y="420">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="64" maxy="428" x="42" y="420" id="thiefCount">
         <localized label="stat_thief"/>
     </element>
 
-    <element class="jsettlers.graphics.ui.Button" height="36" width="22" x="71" y="384">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.SettlerIcon" height="36" width="22" x="71" y="384" id="pioneer">
         <mappedImage type="SETTLER_GUI" movableType="PIONEER"/>
         <localized label="movable_PIONEER"/>
     </element>
-    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="93" maxy="428" x="71" y="420">
+    <element class="jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel.NamedLabel" maxx="93" maxy="428" x="71" y="420" id="pioneerCount">
         <localized label="stat_pioneer"/>
     </element>
 

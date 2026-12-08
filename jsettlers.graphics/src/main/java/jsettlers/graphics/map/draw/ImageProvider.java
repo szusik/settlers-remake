@@ -173,6 +173,26 @@ public final class ImageProvider {
 		}
 	}
 
+	/** Gets the largest source variant of a GUI icon for high-resolution sidebar rendering. */
+	public Image getHighResolutionGuiImage(ImageLink link) {
+		if (!(link instanceof OriginalImageLink)) {
+			return getImage(link);
+		}
+		OriginalImageLink original = (OriginalImageLink) link;
+		Image image = getImage(original);
+		if (original.getType() != EImageLinkType.GUI || !HIGHRES_IMAGE_FILE_NUMBERS.contains(original.getFile())) {
+			return image;
+		}
+
+		for (int variant = 1; variant <= LAST_SEQUENCE_NUMBER; variant++) {
+			Image candidate = getSequencedImage(original, variant);
+			if (candidate.getWidth() > image.getWidth() && candidate.getHeight() > image.getHeight()) {
+				image = candidate;
+			}
+		}
+		return image;
+	}
+
 	/**
 	 * Returns a GUI or SETTLER type image and if available a higher resolution version. This is also based on whether the image's dimensions in pixels will fit into both the specified width and
 	 * height. This is so that an image is always scaled up as downsizing an image can introduce artifacts and it would be wasteful to be calculating the translation of excess pixels from a large

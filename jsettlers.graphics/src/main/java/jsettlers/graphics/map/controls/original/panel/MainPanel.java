@@ -173,6 +173,7 @@ public class MainPanel extends UIPanel {
 		this.parentMapContent = parentMapContent;
 		this.game = game;
 		ContentType.setPlayer(game.getInGamePlayer());
+		ContentType.SETTLER_STATISTIC.setWorkerSelectionHandler(parentMapContent::selectVisibleWorkers);
 
 		layoutPanel(ControlPanelLayoutProperties.getLayoutPropertiesFor(480));
 	}
