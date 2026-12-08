@@ -101,6 +101,14 @@ public interface IControls extends IMapInterfaceListener {
 	 */
 	Optional<Action> getActionForMoveTo(UIPoint position, EMoveToType moveToType);
 
+	default Optional<Action> getActionForGroupKey(int groupNumber) {
+		return Optional.empty();
+	}
+
+	default boolean isForceMoveEnabled() {
+		return false;
+	}
+
 	/**
 	 * Handles a draw event. The event may be fired even if it is outside the interface.
 	 *

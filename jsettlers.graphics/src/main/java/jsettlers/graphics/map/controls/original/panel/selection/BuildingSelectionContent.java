@@ -15,12 +15,14 @@
 package jsettlers.graphics.map.controls.original.panel.selection;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import go.graphics.GLDrawContext;
 import go.graphics.text.EFontSize;
 import jsettlers.common.buildings.BuildingVariant;
 import jsettlers.common.buildings.IBuilding;
+import jsettlers.common.menu.messages.SimpleMessage;
 import jsettlers.common.images.EImageLinkType;
 import jsettlers.common.images.ImageLink;
 import jsettlers.common.images.OriginalImageLink;
@@ -323,6 +325,7 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
 	private final UIPanel rootPanel = new ContentRefreshingPanel();
 
 	private BuildingState lastState = null;
+	private String currentWarning;
 	private final SelectionManager selectionManager = new SelectionManager();
 
 	/**
@@ -340,6 +343,7 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
 
 	private void updatePanelContent() {
 		lastState = new BuildingState(building);
+		currentWarning = getCurrentWarning();
 		addPanelContent(lastState);
 	}
 
@@ -363,7 +367,21 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
 
 		ImageLink[] images = building.getBuildingVariant().getImages();
 		root.setImages(images);
-		rootPanel.addChild(root, 0, 0, 1, 1);
+		if (currentWarning == null) {
+			rootPanel.addChild(root, 0, 0, 1, 1);
+		} else {
+			rootPanel.addChild(root, 0, .28f, 1, 1);
+			rootPanel.addChild(new Label(currentWarning, EFontSize.SMALL), .06f, .03f, .94f, .25f);
+		}
+	}
+
+	private String getCurrentWarning() {
+		if (!building.cannotWork()) {
+			return null;
+		}
+		String key = SimpleMessage.cannotFindWorkLabel(building);
+		String warning = Labels.getString(key);
+		return key.equals(warning) ? null : warning;
 	}
 
 	private BuildingBackgroundPanel createNormalBuildingContent(BuildingState state) {
@@ -692,8 +710,7 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
 	 * Checks if this content needs to be refreshed and rebuilds it if the building state has changed.
 	 */
 	public void refreshContentIfNeeded() {
-		if (!lastState.isStillInState(building)) {
-			rootPanel.removeAll();
+		if (!lastState.isStillInState(building) || !Objects.equals(currentWarning, getCurrentWarning())) {
 			updatePanelContent();
 		}
 	}

@@ -28,6 +28,7 @@ public class SimpleMessage implements IMessage {
 	private final ShortPoint2D pos;
 	private final String messageLabel;
 	private final EMessageType type;
+	private final IBuilding sourceBuilding;
 	private int age;
 
 	/**
@@ -43,7 +44,12 @@ public class SimpleMessage implements IMessage {
 	 * 		The position the messageLabel was sent from.
 	 */
 	private SimpleMessage(EMessageType type, String messageLabel, byte sender, ShortPoint2D pos) {
+		this(type, messageLabel, sender, pos, null);
+	}
+
+	private SimpleMessage(EMessageType type, String messageLabel, byte sender, ShortPoint2D pos, IBuilding sourceBuilding) {
 		this.type = type;
+		this.sourceBuilding = sourceBuilding;
 		this.messageLabel = messageLabel;
 		this.sender = sender;
 		this.pos = pos;
@@ -82,8 +88,14 @@ public class SimpleMessage implements IMessage {
 	}
 
 	@Override
+	public IBuilding getSourceBuilding() {
+		return sourceBuilding;
+	}
+
+	@Override
 	public boolean duplicates(IMessage m) {
-		if ((m.getSender() == this.sender)
+		if (m.getSourceBuilding() == sourceBuilding
+				&& (m.getSender() == this.sender)
 				&& m.getMessageLabel().equals(this.messageLabel)
 				&& m.getType() == this.type) {
 			if ((this.type == EMessageType.ATTACKED) || (this.type == EMessageType.MINERALS)) {
@@ -136,7 +148,12 @@ public class SimpleMessage implements IMessage {
 	 * @return THe messageLabel object
 	 */
 	public static IMessage cannotFindWork(IBuilding building) {
-		return new SimpleMessage(EMessageType.NOTHING_FOUND_IN_SEARCH_AREA, "cannot_find_work_" + building.getBuildingVariant().getType(), (byte) -1, building.getPosition());
+		return new SimpleMessage(EMessageType.NOTHING_FOUND_IN_SEARCH_AREA, cannotFindWorkLabel(building),
+				(byte) -1, building.getPosition(), building);
+	}
+
+	public static String cannotFindWorkLabel(IBuilding building) {
+		return "cannot_find_work_" + building.getBuildingVariant().getType();
 	}
 
 	/**

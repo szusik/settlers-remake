@@ -17,12 +17,20 @@ package jsettlers.graphics.map.controls.original.panel.selection;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
 
+import go.graphics.GLDrawContext;
+
+import go.graphics.text.EFontSize;
 import jsettlers.common.action.EActionType;
+import jsettlers.common.menu.SelectionGroupState;
 import jsettlers.common.movable.EMovableType;
 import jsettlers.common.player.IPlayer;
+import jsettlers.common.selectable.ISelectable;
 import jsettlers.common.selectable.ISelectionSet;
 import jsettlers.common.action.Action;
+import jsettlers.graphics.action.ExecutableAction;
 import jsettlers.graphics.localization.Labels;
 import jsettlers.graphics.ui.LabeledButton;
 import jsettlers.graphics.ui.UIPanel;
@@ -47,23 +55,100 @@ public class SoldierSelectionContent extends AbstractSelectionContent {
 	public static int ROWS = 10;
 
 	private final UIPanel panel;
+	private final ISelectionSet selection;
+	private final LabeledButton forceMove;
 
-	public SoldierSelectionContent(ISelectionSet selection) {
+	public SoldierSelectionContent(ISelectionSet selection, SoldierSelectionContent previous, SelectionGroupState groups) {
+		this.selection = selection;
 		panel = new UIPanel();
 
-		addRowsToPanel(panel, selection, soldiertypes);
+		float forceMoveTop = .36f;
+		float rowsTop = .95f;
+		addRowsToPanel(panel, selection, soldiertypes, rowsTop, (rowsTop - forceMoveTop) / soldiertypes.length);
+
+		forceMove = new LabeledButton(Labels.getString("force_move"), null, EFontSize.SMALL) {
+			@Override
+			protected String getText() {
+				return (isActive() ? "[x] " : "[ ] ") + super.getText();
+			}
+		};
+		forceMove.setAction(new ExecutableAction() {
+			@Override
+			public void execute() {
+				forceMove.setActive(!forceMove.isActive());
+			}
+		});
+		forceMove.setActive(previous != null && previous.isForceMoveEnabled() && isSubsetOf(previous.selection));
+		panel.addChild(forceMove, .1f, .27f, .9f, forceMoveTop);
 
 		UIPanel kill = new LabeledButton(Labels.getString("kill"), new Action(EActionType.DESTROY));
 		UIPanel stop = new LabeledButton(Labels.getString("stop"), new Action(EActionType.STOP_WORKING));
 
-		panel.addChild(kill, .1f, .1f, .5f, .2f);
-		panel.addChild(stop, .5f, .1f, .9f, .2f);
+		panel.addChild(kill, .1f, .18f, .5f, .27f);
+		panel.addChild(stop, .5f, .18f, .9f, .27f);
+		panel.addChild(new GroupButton("save_as_group", () -> {
+			int number = groups.getNextGroupNumber();
+			return number == 0 ? null : number;
+		}, groups::saveSelection), .1f, .1f, .9f, .18f);
+		panel.addChild(new GroupButton("remove_group", groups::getActiveGroup, groups::removeActiveGroup),
+				.1f, .02f, .9f, .1f);
+	}
+
+	private static final class GroupButton extends LabeledButton {
+		private final String label;
+		private final Supplier<Integer> number;
+
+		private GroupButton(String label, Supplier<Integer> number, Runnable action) {
+			super("", new ExecutableAction() {
+				@Override
+				public void execute() {
+					action.run();
+				}
+			}, EFontSize.SMALL);
+			this.label = label;
+			this.number = number;
+		}
+
+		@Override
+		protected String getText() {
+			return Labels.getString(label, number.get());
+		}
+
+		@Override
+		public void drawAt(GLDrawContext gl) {
+			if (number.get() != null) {
+				super.drawAt(gl);
+			}
+		}
+
+		@Override
+		public Optional<Action> getAction(float relativeX, float relativeY) {
+			return number.get() == null ? Optional.empty() : super.getAction(relativeX, relativeY);
+		}
+	}
+
+	public boolean isForceMoveEnabled() {
+		return forceMove.isActive();
+	}
+
+	private boolean isSubsetOf(ISelectionSet previous) {
+		for (ISelectable soldier : selection) {
+			if (!previous.contains(soldier)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	public static void addRowsToPanel(UIPanel panel, ISelectionSet selection, EMovableType[] types) {
 		float rowHeight = 1f / ROWS;
 
-		int rowi = ROWS - 1; // from bottom
+		addRowsToPanel(panel, selection, types, rowHeight * (ROWS - 1), rowHeight);
+	}
+
+	private static void addRowsToPanel(UIPanel panel, ISelectionSet selection, EMovableType[] types,
+			float top, float rowHeight) {
+		int rowIndex = 0;
 		for (int i = 0; i < types.length; i++) {
 			EMovableType type = types[i];
 			Map<IPlayer, Integer> playerStatistic = new HashMap<>();
@@ -79,9 +164,9 @@ public class SoldierSelectionContent extends AbstractSelectionContent {
 
 			if (count > 0) {
 				SelectionRow row = new SelectionRow(bestEntry.getKey(), type, count);
-				panel.addChild(row, 0.1f, rowHeight * (rowi - 1), .9f,
-						rowHeight * (rowi));
-				rowi--;
+				float rowTop = top - rowIndex * rowHeight;
+				panel.addChild(row, .1f, rowTop - rowHeight, .9f, rowTop);
+				rowIndex++;
 			}
 		}
 

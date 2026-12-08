@@ -14,6 +14,8 @@
  *******************************************************************************/
 package jsettlers.common.menu;
 
+import java.util.Collections;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import jsettlers.common.ai.EPlayerType;
@@ -56,6 +58,10 @@ public interface IStartedGame {
 	boolean isShutdownFinished();
 
 	boolean isMultiplayerGame();
+
+	default Set<Integer> getLivingMovableIds() {
+		return Collections.emptySet();
+	}
 
 	/**
 	 * Registers a listener that is called when the connection to the server of a network match is lost. The game is paused at that point and

@@ -19,6 +19,9 @@ import java.io.StringWriter;
 import java.util.BitSet;
 
 import go.graphics.EPrimitiveType;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 import java.util.Set;
@@ -50,6 +53,7 @@ import jsettlers.common.action.PointAction;
 import jsettlers.common.action.ScreenChangeAction;
 import jsettlers.common.menu.ISelectionGroupStore;
 import jsettlers.common.action.SelectAreaAction;
+import jsettlers.common.action.SelectBuildingAction;
 import jsettlers.common.action.ShowConstructionMarksAction;
 import jsettlers.common.buildings.BuildingVariant;
 import jsettlers.common.buildings.EBuildingType;
@@ -189,6 +193,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 	private final FramerateComputer framerate = new FramerateComputer();
 
 	private final Messenger messenger;
+	private volatile List<BuildingWarningHit> buildingWarningHits = Collections.emptyList();
 	private final SoundManager soundmanager;
 	private final MusicManager musicManager;
 	private final BackgroundSound backgroundSound;
@@ -465,6 +470,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 			messageIndex = 1;
 		}
 
+		List<BuildingWarningHit> warningHits = new ArrayList<>();
 		for (IMessage m : messenger.getMessages()) {
 			float x = offsetX;
 			float y = offsetY + messageIndex * (fontSize.getSize()*1.3f) * yDirection;
@@ -480,9 +486,36 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 				x += width + 10;
 			}
 
-			drawer.drawString(x, y, new Color(1, 1, 1, a), Labels.getString(m.getMessageLabel()));
+			String text = Labels.getString(m.getMessageLabel());
+			boolean buildingWarning = textDrawPosition == ETextDrawPosition.DESKTOP && m.getSourceBuilding() != null;
+			drawer.drawString(x, y, buildingWarning ? new Color(1, .9f, .55f, a) : new Color(1, 1, 1, a), text);
+			if (buildingWarning && a > 0) {
+				FloatRectangle bounds = new FloatRectangle(x, y - fontSize.getSize() * .25f,
+						x + drawer.getWidth(text), y + fontSize.getSize());
+				warningHits.add(new BuildingWarningHit(bounds, new SelectBuildingAction(m.getSourceBuilding())));
+			}
 
 			messageIndex++;
+		}
+		buildingWarningHits = warningHits;
+	}
+
+	private Optional<Action> getBuildingWarningAction(UIPoint point) {
+		for (BuildingWarningHit hit : buildingWarningHits) {
+			if (hit.bounds.contains((float) point.getX(), (float) point.getY())) {
+				return Optional.of(hit.action);
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static final class BuildingWarningHit {
+		private final FloatRectangle bounds;
+		private final SelectBuildingAction action;
+
+		private BuildingWarningHit(FloatRectangle bounds, SelectBuildingAction action) {
+			this.bounds = bounds;
+			this.action = action;
 		}
 	}
 
@@ -727,7 +760,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 			);
 		} else if (event instanceof GODrawEvent) {
 			GODrawEvent drawEvent = (GODrawEvent) event;
-			if (!controls.handleDrawEvent(drawEvent)) {
+			if (getBuildingWarningAction(drawEvent.getDrawPosition()).isEmpty() && !controls.handleDrawEvent(drawEvent)) {
 				handleDraw(drawEvent);
 			}
 		} else if (event instanceof GOHoverEvent) {
@@ -783,7 +816,10 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 	 *            The key name as String.
 	 * @return The action that corresponds to the key
 	 */
-	private static Action getActionForKeyboard(String keyCode) {
+	private Action getActionForKeyboard(String keyCode) {
+		if (keyCode != null && keyCode.length() == 1 && keyCode.charAt(0) >= '1' && keyCode.charAt(0) <= '9') {
+			return controls.getActionForGroupKey(keyCode.charAt(0) - '0').orElse(null);
+		}
 		if ("F12".equalsIgnoreCase(keyCode)) {
 			return new Action(EActionType.FAST_FORWARD);
 		} else if ("P".equalsIgnoreCase(keyCode)
@@ -879,6 +915,12 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 
 	private Optional<Action> getActionForCommand(GOCommandEvent commandEvent) {
 		UIPoint position = commandEvent.getCommandPosition();
+		if (commandEvent.isSelecting()) {
+			Optional<Action> warningAction = getBuildingWarningAction(position);
+			if (warningAction.isPresent()) {
+				return warningAction;
+			}
+		}
 		if (controls.containsPoint(position)) {
 			if (commandEvent.isSelecting()) {
 				return controls.getActionForSelect(position);
@@ -937,9 +979,9 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 		return Optional.empty();
 	}
 
-	private static EMoveToType moveToForCommand(GOCommandEvent commandEvent) {
+	private EMoveToType moveToForCommand(GOCommandEvent commandEvent) {
 		Set<EModifier> modifiers = commandEvent.getModifiers();
-		if (modifiers.contains(EModifier.CTRL)) {
+		if (controls.isForceMoveEnabled() || modifiers.contains(EModifier.CTRL)) {
 			return EMoveToType.FORCED;
 		} else if (modifiers.contains(EModifier.ALT)) {
 			return EMoveToType.PATROL;
@@ -1105,7 +1147,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 
 	@Override
 	public void fireAction(IAction action) {
-		IAction fire = controls.replaceAction(action);
+		IAction fire = action instanceof SelectBuildingAction ? action : controls.replaceAction(action);
 		if (fire != null) {
 			getInterfaceConnector().fireAction(fire);
 		}

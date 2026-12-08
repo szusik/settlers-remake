@@ -176,6 +176,10 @@ public class GOSwingEventConverter extends AbstractEventConverter
 	}
 
 	private String getKeyName(KeyEvent e) {
+		int keyCode = e.getKeyCode();
+		if (keyCode >= KeyEvent.VK_NUMPAD1 && keyCode <= KeyEvent.VK_NUMPAD9) {
+			return Integer.toString(keyCode - KeyEvent.VK_NUMPAD0);
+		}
 		String text = KeyEvent.getKeyText(e.getKeyCode());
 		if (text == null || text.length() != 1) {
 			switch (e.getKeyCode()) {

@@ -14,7 +14,11 @@
  *******************************************************************************/
 package jsettlers.graphics.map.controls.original;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 import go.graphics.GLDrawContext;
 import go.graphics.UIPoint;
@@ -25,8 +29,10 @@ import jsettlers.common.map.shapes.MapRectangle;
 import jsettlers.common.action.EActionType;
 import jsettlers.common.action.EMoveToType;
 import jsettlers.common.action.IAction;
-import jsettlers.common.menu.IStartedGame;
 import jsettlers.common.action.MoveToAction;
+import jsettlers.common.action.SelectMovablesAction;
+import jsettlers.common.menu.IStartedGame;
+import jsettlers.common.menu.SelectionGroupState;
 import jsettlers.common.player.IInGamePlayer;
 import jsettlers.common.position.FloatRectangle;
 import jsettlers.common.position.ShortPoint2D;
@@ -51,6 +57,7 @@ import jsettlers.graphics.map.controls.original.panel.selection.SpecialistSelect
 import jsettlers.graphics.map.minimap.Minimap;
 import jsettlers.graphics.map.minimap.MinimapMode;
 import jsettlers.graphics.ui.Button;
+import jsettlers.graphics.ui.LabeledButton;
 import jsettlers.graphics.ui.UIPanel;
 
 /**
@@ -61,15 +68,31 @@ import jsettlers.graphics.ui.UIPanel;
  */
 public class OriginalControls implements IControls {
 	private static final int DEFAULT_LAYOUT_SIZE = 480;
+	private static final int MAX_GROUP_NUMBER = 9;
+	private static final float GROUP_BUTTON_WIDTH = 32;
+	private static final float GROUP_BUTTON_HEIGHT = 28;
+	private static final float GROUP_BUTTON_GAP = 4;
+	private static final float GROUP_BAR_MARGIN = 6;
 
 	private final MinimapMode minimapSettings = new MinimapMode();
 	private final MainPanel mainPanel;
 	private final Button chatButton;
+	private final IStartedGame game;
+	private final SelectionGroupState selectionGroups = new SelectionGroupState(MAX_GROUP_NUMBER);
+
+	private ActionFireable actionFireable;
+	private volatile UIPanel groupBar;
+	private List<Integer> displayedGroups = Collections.emptyList();
+	private Integer displayedActiveGroup;
+	private float windowWidth;
+	private float windowHeight;
+	private long lastGroupCleanup = System.nanoTime();
 
 	private ControlPanelLayoutProperties layoutProperties;
 	private UIPanel uiBase;
 	private Minimap minimap;
 	private boolean lastSelectionWasNull = true;
+	private SoldierSelectionContent soldierSelection;
 	private MapDrawContext context;
 	private final IInGamePlayer player;
 
@@ -80,6 +103,8 @@ public class OriginalControls implements IControls {
 	 * @param game
 	 */
 	public OriginalControls(MapContent parentMapContent, IStartedGame game) {
+		this.game = game;
+		parentMapContent.setSelectionGroupStore(selectionGroups);
 		layoutProperties = ControlPanelLayoutProperties.getLayoutPropertiesFor(DEFAULT_LAYOUT_SIZE);
 		final MiniMapLayoutProperties miniMap = layoutProperties.miniMap;
 		mainPanel = new MainPanel(parentMapContent, game);
@@ -156,6 +181,9 @@ public class OriginalControls implements IControls {
 			uiBase = createInterface();
 			mainPanel.layoutPanel(layoutProperties);
 		}
+		windowWidth = newWidth;
+		windowHeight = newHeight;
+		groupBar = null;
 		int width = (int) (layoutProperties.ASPECT_RATIO * newHeight);
 		this.uiBase.setPosition(new FloatRectangle(0, 0, width, newHeight));
 
@@ -170,6 +198,81 @@ public class OriginalControls implements IControls {
 			minimap.draw(gl, getMinimapLeft(), getMinimapBottom());
 		}
 		uiBase.drawAt(gl); // Frame decoration should be drawn after and over the edges of the minimap.
+		drawGroups(gl);
+	}
+
+	private void drawGroups(GLDrawContext gl) {
+		List<Integer> numbers = selectionGroups.getGroupNumbers();
+		long now = System.nanoTime();
+		if (!numbers.isEmpty() && now - lastGroupCleanup >= TimeUnit.SECONDS.toNanos(1)) {
+			lastGroupCleanup = now;
+			synchronized (selectionGroups) {
+				if (selectionGroups.retainLivingMembers(game.getLivingMovableIds())) {
+					numbers = selectionGroups.getGroupNumbers();
+				}
+			}
+		}
+
+		Integer active = selectionGroups.getActiveGroup();
+		if (!numbers.equals(displayedGroups) || !Objects.equals(active, displayedActiveGroup)
+				|| (groupBar == null && !numbers.isEmpty())) {
+			displayedGroups = numbers;
+			displayedActiveGroup = active;
+			groupBar = numbers.isEmpty() ? null : createGroupBar(numbers, active);
+		}
+		UIPanel bar = groupBar;
+		if (bar != null) {
+			bar.drawAt(gl);
+		}
+	}
+
+	private UIPanel createGroupBar(List<Integer> numbers, Integer active) {
+		UIPanel bar = new UIPanel();
+		float width = Math.min(numbers.size() * (GROUP_BUTTON_WIDTH + GROUP_BUTTON_GAP),
+				Math.max(1, windowWidth - uiBase.getPosition().getWidth()));
+		float left = Math.max(uiBase.getPosition().getWidth(), (windowWidth - width) / 2);
+		float top = windowHeight - GROUP_BAR_MARGIN;
+		bar.setPosition(new FloatRectangle(left, top - GROUP_BUTTON_HEIGHT, left + width, top));
+
+		float slotWidth = 1f / numbers.size();
+		for (int index = 0; index < numbers.size(); index++) {
+			int number = numbers.get(index);
+			LabeledButton button = new LabeledButton(Integer.toString(number), groupAction(number));
+			button.setActive(Objects.equals(active, number));
+			float slotLeft = index * slotWidth;
+			bar.addChild(button, slotLeft, 0,
+					slotLeft + slotWidth * GROUP_BUTTON_WIDTH / (GROUP_BUTTON_WIDTH + GROUP_BUTTON_GAP), 1);
+		}
+		return bar;
+	}
+
+	private Optional<Action> getGroupButtonAction(UIPoint point) {
+		UIPanel bar = groupBar;
+		if (bar == null) {
+			return Optional.empty();
+		}
+		FloatRectangle bounds = bar.getPosition();
+		float x = ((float) point.getX() - bounds.getMinX()) / bounds.getWidth();
+		float y = ((float) point.getY() - bounds.getMinY()) / bounds.getHeight();
+		return bar.getAction(x, y);
+	}
+
+	@Override
+	public Optional<Action> getActionForGroupKey(int groupNumber) {
+		return selectionGroups.getGroupNumbers().contains(groupNumber)
+				? Optional.of(groupAction(groupNumber)) : Optional.empty();
+	}
+
+	private Action groupAction(int groupNumber) {
+		return new ExecutableAction() {
+			@Override
+			public void execute() {
+				SelectMovablesAction action = selectionGroups.select(groupNumber);
+				if (action != null) {
+					actionFireable.fireAction(action);
+				}
+			}
+		};
 	}
 
 	private float getMinimapLeft() {
@@ -185,7 +288,8 @@ public class OriginalControls implements IControls {
 	public boolean containsPoint(UIPoint position) {
 		float width = uiBase.getPosition().getWidth();
 		float uicenter = layoutProperties.miniMap.RIGHT_DECORATION_LEFT * width;
-		return position.getX() < Math.max(uicenter, getMinimapOffset(position.getY()) + uicenter);
+		return position.getX() < Math.max(uicenter, getMinimapOffset(position.getY()) + uicenter)
+				|| getGroupButtonAction(position).isPresent();
 	}
 
 	/**
@@ -204,12 +308,16 @@ public class OriginalControls implements IControls {
 
 	@Override
 	public Optional<Action> getActionForMoveTo(UIPoint position, EMoveToType moveToType) {
+		if (getGroupButtonAction(position).isPresent()) {
+			return Optional.empty();
+		}
 		return getActionFor(position, (relativex, relativey) -> getMoveToForMinimap(relativex, relativey, moveToType));
 	}
 	
 	@Override
 	public Optional<Action> getActionForSelect(UIPoint position) {
-		return getActionFor(position, this::getScrollForMinimap);
+		Optional<Action> group = getGroupButtonAction(position);
+		return group.isPresent() ? group : getActionFor(position, this::getScrollForMinimap);
 	}
 	
 	@FunctionalInterface
@@ -287,6 +395,9 @@ public class OriginalControls implements IControls {
 
 	@Override
 	public boolean handleDrawEvent(GODrawEvent event) {
+		if (getGroupButtonAction(event.getDrawPosition()).isPresent()) {
+			return true;
+		}
 		if (!containsPoint(event.getDrawPosition())) {
 			return false;
 		}
@@ -377,7 +488,15 @@ public class OriginalControls implements IControls {
 	}
 
 	@Override
+	public boolean isForceMoveEnabled() {
+		return soldierSelection != null && soldierSelection.isForceMoveEnabled();
+	}
+
+	@Override
 	public void displaySelection(ISelectionSet selection) {
+		selectionGroups.selectionChanged(selection);
+		SoldierSelectionContent previousSoldiers = soldierSelection;
+		soldierSelection = null;
 		if (selection == null || selection.getSize() == 0) {
 			if (!lastSelectionWasNull) {
 				lastSelectionWasNull = true;
@@ -393,7 +512,8 @@ public class OriginalControls implements IControls {
 				mainPanel.setContent(new PeopleSelectionContent(player, selection));
 				break;
 			case SOLDIERS:
-				mainPanel.setContent(new SoldierSelectionContent(selection));
+				soldierSelection = new SoldierSelectionContent(selection, previousSoldiers, selectionGroups);
+				mainPanel.setContent(soldierSelection);
 				break;
 			case SPECIALISTS:
 				mainPanel.setContent(new SpecialistSelectionContent(selection));
@@ -418,6 +538,7 @@ public class OriginalControls implements IControls {
 
 	@Override
 	public void setDrawContext(ActionFireable actionFireable, MapDrawContext context) {
+		this.actionFireable = actionFireable;
 		this.context = context;
 		this.minimap = new Minimap(context, minimapSettings);
 	}

@@ -23,7 +23,9 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 import java.util.function.Consumer;
 
@@ -430,6 +432,13 @@ public class JSettlersGame {
 		@Override
 		public boolean isShutdownFinished() {
 			return shutdownFinished;
+		}
+
+		@Override
+		public Set<Integer> getLivingMovableIds() {
+			Set<Integer> ids = new HashSet<>();
+			MovableManager.getAllMovables().forEach(movable -> ids.add(movable.getID()));
+			return ids;
 		}
 
 		@Override

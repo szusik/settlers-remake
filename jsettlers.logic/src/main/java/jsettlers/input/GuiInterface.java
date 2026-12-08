@@ -40,6 +40,7 @@ import jsettlers.common.action.MoveToAction;
 import jsettlers.common.action.PointAction;
 import jsettlers.common.action.ScreenChangeAction;
 import jsettlers.common.action.SelectAreaAction;
+import jsettlers.common.action.SelectBuildingAction;
 import jsettlers.common.action.SelectMovablesAction;
 import jsettlers.common.action.SetAcceptedStockMaterialAction;
 import jsettlers.common.action.SetBuildingPriorityAction;
@@ -221,7 +222,11 @@ public class GuiInterface implements IMapInterfaceListener, ITaskExecutorGuiInte
 				break;
 
 			case SELECT_POINT:
-				handleSelectPointAction((PointAction) action);
+				if (action instanceof SelectBuildingAction) {
+					selectBuildingFromMessage((SelectBuildingAction) action);
+				} else {
+					handleSelectPointAction((PointAction) action);
+				}
 				break;
 
 			case FILTER_WOUNDED:
@@ -681,6 +686,16 @@ public class GuiInterface implements IMapInterfaceListener, ITaskExecutorGuiInte
 
 	private void deselect() {
 		setSelection(new SelectionSet());
+	}
+
+	private void selectBuildingFromMessage(SelectBuildingAction action) {
+		IBuilding building = action.getBuilding();
+		ShortPoint2D pos = action.getPosition();
+		if (grid.isInBounds(pos) && grid.getBuildingAt(pos.x, pos.y) == building
+				&& canSelectPlayer(building.getPlayer().getPlayerId())) {
+			setSelection(new SelectionSet(building));
+			connector.scrollTo(pos, true);
+		}
 	}
 
 	private void handleSelectPointAction(PointAction action) {

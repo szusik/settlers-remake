@@ -14,6 +14,7 @@
  *******************************************************************************/
 package jsettlers.common.menu.messages;
 
+import jsettlers.common.buildings.IBuilding;
 import jsettlers.common.position.ShortPoint2D;
 
 /**
@@ -70,6 +71,10 @@ public interface IMessage {
 	 * @return A point describing the message position on the map. May be outside the map.
 	 */
 	ShortPoint2D getPosition();
+
+	default IBuilding getSourceBuilding() {
+		return null;
+	}
 
 	/**
 	 * Compares this message to another one and decides whether they are redundant.
