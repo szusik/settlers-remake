@@ -1148,6 +1148,10 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 	}
 
 	public void addMessage(IMessage message) {
+		if (textDrawPosition == ETextDrawPosition.DESKTOP && message.getSourceBuilding() != null && controls.takeBuildingMessage(message)) {
+			return; // the side panel lists building warnings
+		}
+
 		boolean printMsg;
 		synchronized (messenger) {
 			printMsg = messenger.addMessage(message);

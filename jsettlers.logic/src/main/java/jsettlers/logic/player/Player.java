@@ -17,8 +17,12 @@ package jsettlers.logic.player;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.Serializable;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import jsettlers.common.ai.EPlayerType;
+import jsettlers.common.buildings.BuildQueueEntry;
 import jsettlers.common.material.EMaterialType;
 import jsettlers.common.menu.messages.IMessage;
 import jsettlers.common.menu.messages.IMessenger;
@@ -27,6 +31,7 @@ import jsettlers.common.player.EWinState;
 import jsettlers.common.player.ICombatStrengthInformation;
 import jsettlers.common.player.IInGamePlayer;
 import jsettlers.common.player.ISettlerInformation;
+import jsettlers.logic.buildings.Building;
 import jsettlers.logic.trading.TradeManager;
 import jsettlers.logic.map.grid.partition.data.MaterialCounts;
 import jsettlers.logic.map.grid.partition.manager.materials.offers.IOffersCountListener;
@@ -152,6 +157,26 @@ public class Player implements Serializable, IMessenger, IInGamePlayer, IOffersC
 	@Override
 	public EWinState getWinState() {
 		return winState;
+	}
+
+	@Override
+	public List<BuildQueueEntry> getBuildQueue() {
+		// stable sort: within a priority the buildings stay in the order they were placed in, which is also the order the workers for them get requested
+		return Building.getAllBuildings().stream()
+				.filter(building -> building.getPlayer().getPlayerId() == playerId && !building.isConstructionFinished() && !building.isDestroyed())
+				.sorted(Comparator.comparingInt((Building building) -> building.getPriority().getPriorityIndex()).reversed())
+				.map(building -> new BuildQueueEntry(building, getConstructionStage(building)))
+				.collect(Collectors.toList());
+	}
+
+	private static BuildQueueEntry.EStage getConstructionStage(Building building) {
+		if (building.isDiggerRequestActive()) {
+			return BuildQueueEntry.EStage.LEVELLING;
+		} else if (building.isBricklayerRequestActive()) {
+			return BuildQueueEntry.EStage.CONSTRUCTING;
+		} else {
+			return BuildQueueEntry.EStage.WAITING_FOR_MATERIALS;
+		}
 	}
 
 	private void updateCombatStrengths() {

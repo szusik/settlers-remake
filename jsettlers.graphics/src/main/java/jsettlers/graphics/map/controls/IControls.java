@@ -21,6 +21,7 @@ import go.graphics.UIPoint;
 import go.graphics.event.mouse.GODrawEvent;
 import jsettlers.common.map.shapes.MapRectangle;
 import jsettlers.common.menu.IMapInterfaceListener;
+import jsettlers.common.menu.messages.IMessage;
 import jsettlers.common.action.IAction;
 import jsettlers.common.position.ShortPoint2D;
 import jsettlers.common.selectable.ISelectionSet;
@@ -106,6 +107,17 @@ public interface IControls extends IMapInterfaceListener {
 	}
 
 	default boolean isForceMoveEnabled() {
+		return false;
+	}
+
+	/**
+	 * Offers the controls a warning a building sent, to show it in their own way instead of on the map.
+	 *
+	 * @param message
+	 *            The message, with a source building.
+	 * @return true if the controls took the message.
+	 */
+	default boolean takeBuildingMessage(IMessage message) {
 		return false;
 	}
 

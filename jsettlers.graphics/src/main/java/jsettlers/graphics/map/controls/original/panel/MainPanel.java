@@ -16,6 +16,7 @@ package jsettlers.graphics.map.controls.original.panel;
 
 import go.graphics.GLDrawContext;
 import go.graphics.text.EFontSize;
+import java.util.function.BooleanSupplier;
 import jsettlers.common.action.Action;
 import jsettlers.common.action.AskCastSpellAction;
 import jsettlers.common.action.CastSpellAction;
@@ -30,6 +31,7 @@ import jsettlers.common.images.OriginalImageLink;
 import jsettlers.common.map.IGraphicsGrid;
 import jsettlers.common.map.shapes.MapRectangle;
 import jsettlers.common.menu.IStartedGame;
+import jsettlers.common.menu.messages.IMessage;
 import jsettlers.common.position.ShortPoint2D;
 import jsettlers.graphics.action.AskSetTradingWaypointAction;
 import jsettlers.graphics.action.ExecutableAction;
@@ -40,6 +42,8 @@ import jsettlers.graphics.map.controls.original.panel.content.AbstractContentPro
 import jsettlers.graphics.map.controls.original.panel.content.ContentType;
 import jsettlers.graphics.map.controls.original.panel.content.ESecondaryTabType;
 import jsettlers.graphics.map.controls.original.panel.content.MessageContent;
+import jsettlers.graphics.map.controls.original.panel.content.buildqueue.BuildQueueContent;
+import jsettlers.graphics.map.controls.original.panel.content.notifications.BuildingNotificationsContent;
 import jsettlers.graphics.ui.Button;
 import jsettlers.graphics.ui.CountArrows;
 import jsettlers.graphics.ui.Label;
@@ -140,16 +144,41 @@ public class MainPanel extends UIPanel {
 			new OriginalImageLink(EImageLinkType.GUI, BUTTONS_FILE, 93, 0),
 			new OriginalImageLink(EImageLinkType.GUI, BUTTONS_FILE, 96, 0), Labels.getString("game-menu-description"));
 
-	private final Button btnScroll = new TabButton(ContentType.EMPTY, BUTTONS_FILE, 111, 99, "");
+	private final BuildingNotificationsContent buildingNotifications = new BuildingNotificationsContent();
+	private final BuildQueueContent buildQueue = new BuildQueueContent();
+
+	private final Button btnScroll = new LowerTabButton(buildingNotifications, 111, 99, Labels.getString("building_notifications_title"), buildingNotifications::hasUnread);
 	private final Button btnSwords = new TabButton(ContentType.EMPTY, BUTTONS_FILE, 114, 102, "");
-	private final Button btnSignPost = new TabButton(ContentType.EMPTY, BUTTONS_FILE, 117, 105, "");
+	private final Button btnSignPost = new LowerTabButton(buildQueue, 117, 105, Labels.getString("build_queue"), () -> false);
 	private final Button btnPots = new TabButton(ContentType.EMPTY, BUTTONS_FILE, 120, 108, "");
 
 	{
-		btnScroll.setActive(true);
 		btnSwords.setActive(true);
-		btnSignPost.setActive(true);
 		btnPots.setActive(true);
+	}
+
+	/**
+	 * A button of the lower tab bar. Its normal look is its "active" image, as for the unused buttons of that bar. It shows the other image while its content is open, and flashes with it while its
+	 * content wants attention.
+	 */
+	private final class LowerTabButton extends TabButton {
+		private static final long FLASH_INTERVAL_MS = 500;
+
+		private final AbstractContentProvider content;
+		private final BooleanSupplier wantsAttention;
+
+		private LowerTabButton(AbstractContentProvider content, int image, int normalImage, String description, BooleanSupplier wantsAttention) {
+			super(content, BUTTONS_FILE, image, normalImage, description);
+			this.content = content;
+			this.wantsAttention = wantsAttention;
+		}
+
+		@Override
+		public boolean isActive() {
+			boolean flashOn = (System.currentTimeMillis() / FLASH_INTERVAL_MS) % 2 == 0;
+			boolean highlighted = activeContent == content || (wantsAttention.getAsBoolean() && flashOn);
+			return !highlighted;
+		}
 	}
 
 	private final UIPanel contentContainer = new UIPanel();
@@ -173,6 +202,7 @@ public class MainPanel extends UIPanel {
 		this.parentMapContent = parentMapContent;
 		this.game = game;
 		ContentType.setPlayer(game.getInGamePlayer());
+		buildQueue.setPlayer(game.getInGamePlayer());
 		ContentType.SETTLER_STATISTIC.setWorkerSelectionHandler(parentMapContent::selectVisibleWorkers);
 
 		layoutPanel(ControlPanelLayoutProperties.getLayoutPropertiesFor(480));
@@ -403,6 +433,13 @@ public class MainPanel extends UIPanel {
 		default:
 			return action;
 		}
+	}
+
+	/**
+	 * Lists a warning a building sent in the building notifications.
+	 */
+	public void addBuildingNotification(IMessage message) {
+		buildingNotifications.add(message);
 	}
 
 	private void goBack() {

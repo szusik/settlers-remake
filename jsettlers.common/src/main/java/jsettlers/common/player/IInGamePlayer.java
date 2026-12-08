@@ -14,6 +14,11 @@
  *******************************************************************************/
 package jsettlers.common.player;
 
+import java.util.Collections;
+import java.util.List;
+
+import jsettlers.common.buildings.BuildQueueEntry;
+
 /**
  * @author codingberlin
  */
@@ -55,4 +60,13 @@ public interface IInGamePlayer extends IPlayer {
 	 * @return The win/lose state the player is in
 	 */
 	EWinState getWinState();
+
+	/**
+	 * Gets the buildings of this player that are under construction. High priority buildings come first and stopped ones last. Within a priority they stay in the order they were placed in.
+	 *
+	 * @return The build queue
+	 */
+	default List<BuildQueueEntry> getBuildQueue() {
+		return Collections.emptyList();
+	}
 }

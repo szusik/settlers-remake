@@ -85,6 +85,13 @@ public interface IBuilding extends IMapObject, IPlayerable, ISelectable, ILocata
 	boolean cannotWork();
 
 	/**
+	 * @return true if this building was destroyed and is no longer on the map.
+	 */
+	default boolean isDestroyed() {
+		return false;
+	}
+
+	/**
 	 * This is a mill building. An animation is shown when {@link #isRotating()} returns true.
 	 *
 	 * @author michael

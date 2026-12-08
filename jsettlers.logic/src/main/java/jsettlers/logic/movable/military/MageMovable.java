@@ -3,7 +3,9 @@ package jsettlers.logic.movable.military;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 
 import java.util.function.Function;
@@ -369,6 +371,7 @@ public class MageMovable extends AttackableHumanMovable implements IMageMovable 
 				animation = 119;
 				break;
 			case IRRIGATE:
+				reportIrrigateTarget(); // DEBUG: tells whether the land the priest irrigates really is desert
 				convertLandscape(ESpellType.IRRIGATE_RADIUS, DESERT_TYPES::contains, GRASS, FLATTENED_DESERTS::contains, FLATTENED);
 
 				effectLocations.add(currentTarget);
@@ -457,6 +460,31 @@ public class MageMovable extends AttackableHumanMovable implements IMageMovable 
 				remaining.value--;
 			}
 		});
+	}
+
+	/**
+	 * DEBUG: Shows the player what landscape the irrigate spell finds at its target, and how many tiles in its radius are desert that it will turn into grass. The full count of every landscape type
+	 * in the radius goes to the log.
+	 */
+	private void reportIrrigateTarget() {
+		ELandscapeType targetType = grid.getLandscapeTypeAt(currentTarget.x, currentTarget.y);
+		Map<ELandscapeType, Integer> typeCounts = new EnumMap<>(ELandscapeType.class);
+		spellRegion(ESpellType.IRRIGATE_RADIUS).forEach((x, y) -> typeCounts.merge(grid.getLandscapeTypeAt(x, y), 1, Integer::sum));
+
+		int totalTiles = 0;
+		int desertTiles = 0;
+		for (Map.Entry<ELandscapeType, Integer> typeCount : typeCounts.entrySet()) {
+			totalTiles += typeCount.getValue();
+			if (DESERT_TYPES.contains(typeCount.getKey())) {
+				desertTiles += typeCount.getValue();
+			}
+		}
+
+		String text = "[DEBUG] Irrigate at " + currentTarget.x + "," + currentTarget.y + ": target is " + targetType
+				+ (DESERT_TYPES.contains(targetType) ? " (desert)" : " (NOT desert)")
+				+ ", " + desertTiles + " of " + totalTiles + " tiles in radius are desert";
+		System.out.println(text + ". Landscape in radius: " + typeCounts);
+		player.showMessage(SimpleMessage.castFailed(currentTarget, text)); // an unknown label is shown as it is
 	}
 
 	private void convertLandscape(int radius, Function<ELandscapeType, Boolean> fromCond, ELandscapeType to, Function<ELandscapeType, Boolean> fromFlatCond, ELandscapeType toFlat) {

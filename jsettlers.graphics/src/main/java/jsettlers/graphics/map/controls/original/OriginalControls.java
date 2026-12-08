@@ -33,6 +33,7 @@ import jsettlers.common.action.MoveToAction;
 import jsettlers.common.action.SelectMovablesAction;
 import jsettlers.common.menu.IStartedGame;
 import jsettlers.common.menu.SelectionGroupState;
+import jsettlers.common.menu.messages.IMessage;
 import jsettlers.common.player.IInGamePlayer;
 import jsettlers.common.position.FloatRectangle;
 import jsettlers.common.position.ShortPoint2D;
@@ -490,6 +491,12 @@ public class OriginalControls implements IControls {
 	@Override
 	public boolean isForceMoveEnabled() {
 		return soldierSelection != null && soldierSelection.isForceMoveEnabled();
+	}
+
+	@Override
+	public boolean takeBuildingMessage(IMessage message) {
+		mainPanel.addBuildingNotification(message);
+		return true;
 	}
 
 	@Override
