@@ -45,6 +45,7 @@ public class BuildingBuildContent extends AbstractContentProvider {
 	private final ArrayList<BuildingButton> buttons = new ArrayList<>();
 	private EBuildingType activeBuilding;
 	private EBuildingsCategory buildingsCategory;
+	private ActionFireable actionFireable;
 
 	public BuildingBuildContent(EBuildingsCategory buildingsCategory) {
 		this.buildingsCategory = buildingsCategory;
@@ -117,7 +118,13 @@ public class BuildingBuildContent extends AbstractContentProvider {
 		if (action.getActionType() == EActionType.SHOW_CONSTRUCTION_MARK) {
 			setActiveBuilding(((ShowConstructionMarksAction) action).getBuildingType());
 		}
-		return super.catchAction(action);
+
+		IAction caught = super.catchAction(action);
+		if (caught instanceof BuildAction && activeBuilding != null && actionFireable != null) {
+			// placing a building ends the placement: another one has to be picked from the menu again
+			actionFireable.fireAction(new ShowConstructionMarksAction(null));
+		}
+		return caught;
 	}
 
 	@Override
@@ -131,6 +138,7 @@ public class BuildingBuildContent extends AbstractContentProvider {
 
 	@Override
 	public void contentShowing(ActionFireable actionFireable) {
+		this.actionFireable = actionFireable;
 		uiContentUpdater.start();
 	}
 
