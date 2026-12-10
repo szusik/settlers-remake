@@ -51,6 +51,7 @@ public class BuildingState {
 	private final EPriority[] supportedPriorities;
 	private final ArrayList<StackState> stackStates = new ArrayList<>();
 	private final boolean construction;
+	private final boolean waitingForWorker;
 
 	/**
 	 * An array: soldier class -> available places.
@@ -227,6 +228,7 @@ public class BuildingState {
 		priority = building.getPriority();
 		supportedPriorities = building.getSupportedPriorities();
 		construction = building.getStateProgress() < 1;
+		waitingForWorker = building.isWaitingForWorker();
 		occupierStates = computeOccupierStates(building);
 		availableSoldiers = computeAvailableSoldiers(building);
 		stockStates = computeStockStates(building);
@@ -345,6 +347,10 @@ public class BuildingState {
 		return construction;
 	}
 
+	public boolean isWaitingForWorker() {
+		return waitingForWorker;
+	}
+
 	public ArrayList<StackState> getStackStates() {
 		return stackStates;
 	}
@@ -365,6 +371,7 @@ public class BuildingState {
 				&& Arrays.equals(supportedPriorities,
 						building.getSupportedPriorities())
 				&& construction == (building.getStateProgress() < 1)
+				&& waitingForWorker == building.isWaitingForWorker()
 				&& hasSameStacks(building)
 				&& hasSameOccupiers(building)
 				&& hasSameAvailableSoldiers(building)

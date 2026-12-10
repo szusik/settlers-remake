@@ -57,6 +57,7 @@ import jsettlers.common.player.IPlayerable;
 import jsettlers.common.position.ShortPoint2D;
 import jsettlers.common.sound.ISoundable;
 import jsettlers.graphics.image.Image;
+import jsettlers.graphics.image.NullImage;
 import jsettlers.graphics.image.SettlerImage;
 import jsettlers.graphics.image.SingleImage;
 import jsettlers.graphics.image.sequence.Sequence;
@@ -1331,11 +1332,12 @@ public class MapObjectDrawer {
 		float state = building.getStateProgress();
 
 		if (state >= 0.99) {
+			boolean waitingForWorker = building.isWaitingForWorker();
 			if (variant.isVariantOf(EBuildingType.SLAUGHTERHOUSE) && building instanceof IBuilding.ISoundRequestable && ((IBuilding.ISoundRequestable) building).isSoundRequested()) {
 				playSound(building, SOUND_SLAUGHTERHOUSE, x, y);
 			}
 
-			if (variant.isVariantOf(EBuildingType.MILL) && building instanceof IBuilding.IMill && ((IBuilding.IMill) building).isRotating()) {
+			if (!waitingForWorker && variant.isVariantOf(EBuildingType.MILL) && building instanceof IBuilding.IMill && ((IBuilding.IMill) building).isRotating()) {
 				Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(this.imageProvider.getGFXBuildingFileIndex(variant.getCivilisation()), this.imageProvider.getMillRotationIndex(variant.getCivilisation()));
 
 				if (seq.length() > 0) {
@@ -1359,7 +1361,7 @@ public class MapObjectDrawer {
 			} else {
 				ImageLink[] images = variant.getImages();
 				if (images.length > 0) {
-					Image image = imageProvider.getImage(images[0]);
+					Image image = getBuildingImage(images[0], waitingForWorker);
 					draw(image, x, y, building.getBuildingVariant().isVariantOf(EBuildingType.MARKET_PLACE) ? BACKGROUND_Z : 0, null, color);
 				}
 
@@ -1370,7 +1372,7 @@ public class MapObjectDrawer {
 				}
 
 				for (int i = 1; i < images.length; i++) {
-					Image image = imageProvider.getImage(images[i]);
+					Image image = getBuildingImage(images[i], waitingForWorker);
 					draw(image, x, y, tower_front_offset, color);
 				}
 			}
@@ -1381,6 +1383,14 @@ public class MapObjectDrawer {
 		if (building.isSelected()) {
 			drawBuildingSelectMarker(x, y);
 		}
+	}
+
+	private Image getBuildingImage(ImageLink link, boolean grayscale) {
+		Image image = imageProvider.getImage(link);
+		if (grayscale && image instanceof SingleImage && !(image instanceof NullImage)) {
+			return ((SingleImage) image).getGrayscaleImage();
+		}
+		return image;
 	}
 
 	private void drawBuildingConstruction(int x, int y, float color, BuildingVariant variant, float state) {

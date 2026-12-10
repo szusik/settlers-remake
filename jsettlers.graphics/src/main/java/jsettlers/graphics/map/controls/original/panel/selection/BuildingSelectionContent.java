@@ -380,6 +380,9 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
 	}
 
 	private String getCurrentWarning() {
+		if (building.isWaitingForWorker()) {
+			return Labels.getString("building_waiting_for_worker");
+		}
 		if (!building.cannotWork()) {
 			return null;
 		}

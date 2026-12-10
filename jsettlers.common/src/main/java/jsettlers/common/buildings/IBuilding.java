@@ -64,6 +64,10 @@ public interface IBuilding extends IMapObject, IPlayerable, ISelectable, ILocata
 	 */
 	boolean isOccupied();
 
+	default boolean isWaitingForWorker() {
+		return false;
+	}
+
 	/**
 	 * Gets the materials this building produces or needs.
 	 * <p>

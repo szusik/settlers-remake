@@ -48,14 +48,9 @@ public class TitleFeature extends SelectionFeature implements DrawListener {
 		nameTextView = (TextView) getView().findViewById(R.id.text_view_building_name);
 		ImageView imageView = (ImageView) getView().findViewById(R.id.image_view_building);
 
-		String name = Labels.getName(getBuilding().getBuildingVariant().getType());
-		if (getBuildingState().isConstruction()) {
-			name = Labels.getString("building-build-in-progress", name);
-			drawControls.addInfrequentDrawListener(this);
-		}
-
-		nameTextView.setText(name);
+		update();
 		OriginalImageProvider.get(getBuilding().getBuildingVariant()).setAsImage(imageView);
+		drawControls.addInfrequentDrawListener(this);
 	}
 
 	@Override
@@ -72,10 +67,12 @@ public class TitleFeature extends SelectionFeature implements DrawListener {
 	}
 
 	private void update() {
-		if (!getBuildingState().isConstruction()) {
-			String name = Labels.getName(getBuilding().getBuildingVariant().getType());
-			nameTextView.setText(name);
-			drawControls.removeInfrequentDrawListener(TitleFeature.this);
+		String name = Labels.getName(getBuilding().getBuildingVariant().getType());
+		if (getBuildingState().isConstruction()) {
+			name = Labels.getString("building-build-in-progress", name);
+		} else if (getBuildingState().isWaitingForWorker()) {
+			name += "\n" + Labels.getString("building_waiting_for_worker");
 		}
+		nameTextView.setText(name);
 	}
 }

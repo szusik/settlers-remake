@@ -99,6 +99,14 @@ public class SettlerImage extends SingleImage {
 		return shadow;
 	}
 
+	@Override
+	protected SingleImage createGrayscaleImage(ImageMetadata metadata, ImageDataProducer grayscaleData) {
+		SettlerImage grayscale = new SettlerImage(metadata, grayscaleData, name + " grayscale");
+		grayscale.setTorso(torso);
+		grayscale.setShadow(shadow);
+		return grayscale;
+	}
+
 	protected ImageData generateTextureData() {
 		toffsetX = offsetX;
 		toffsetY = offsetY;

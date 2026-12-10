@@ -48,6 +48,7 @@ public class SingleImage extends Image implements ImageDataPrivider {
 	protected String name;
 
 	protected ManagedUnifiedDrawHandle geometryIndex = null;
+	private SingleImage grayscaleImage;
 
 	/**
 	 * Creates a new image by the given buffer.
@@ -145,6 +146,38 @@ public class SingleImage extends Image implements ImageDataPrivider {
 	@Override
 	public ImageData getData() {
 		return this.data.produceData();
+	}
+
+	public SingleImage getGrayscaleImage() {
+		if (grayscaleImage == null) {
+			ImageMetadata metadata = new ImageMetadata();
+			metadata.width = width;
+			metadata.height = height;
+			metadata.offsetX = offsetX;
+			metadata.offsetY = offsetY;
+			grayscaleImage = createGrayscaleImage(metadata, this::createGrayscaleData);
+		}
+		return grayscaleImage;
+	}
+
+	protected SingleImage createGrayscaleImage(ImageMetadata metadata, ImageDataProducer grayscaleData) {
+		return new SingleImage(metadata, grayscaleData, name + " grayscale");
+	}
+
+	private ImageData createGrayscaleData() {
+		ImageData source = getData();
+		ImageData grayscale = new ImageData(source.getWidth(), source.getHeight());
+		IntBuffer sourcePixels = source.getReadData32();
+		IntBuffer grayscalePixels = grayscale.getWriteData32();
+		for (int i = 0; i < grayscalePixels.capacity(); i++) {
+			int pixel = sourcePixels.get(i);
+			int red = pixel >>> 24;
+			int green = (pixel >>> 16) & 0xFF;
+			int blue = (pixel >>> 8) & 0xFF;
+			int gray = (54 * red + 183 * green + 19 * blue) >> 8;
+			grayscalePixels.put(i, (gray << 24) | (gray << 16) | (gray << 8) | (pixel & 0xFF));
+		}
+		return grayscale;
 	}
 
 	@Override

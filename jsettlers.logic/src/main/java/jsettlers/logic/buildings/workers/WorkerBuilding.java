@@ -56,6 +56,11 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
 	}
 
 	@Override
+	public final boolean isWaitingForWorker() {
+		return isConstructionFinished() && !isDestroyed() && !isOccupied();
+	}
+
+	@Override
 	protected  int constructionFinishedEvent() {
 		requestWorker();
 		return -1; // no scheduling required
