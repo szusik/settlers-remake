@@ -29,9 +29,12 @@ import jsettlers.common.action.IAction;
 import jsettlers.common.action.PointAction;
 import jsettlers.common.action.SetDockAction;
 import jsettlers.common.action.SetTradingWaypointAction;
+import jsettlers.common.action.SetTradingWaypointAction.EWaypointType;
 import jsettlers.common.action.ShowConstructionMarksAction;
+import jsettlers.common.buildings.IBuilding;
 import jsettlers.common.map.shapes.MapRectangle;
 import jsettlers.common.position.ShortPoint2D;
+import jsettlers.common.selectable.ISelectable;
 import jsettlers.common.selectable.ISelectionSet;
 import jsettlers.graphics.action.ActionFireable;
 import jsettlers.graphics.action.AskSetTradingWaypointAction;
@@ -214,6 +217,7 @@ public class AndroidControls implements IControls, ActionFireable, TaskControls 
 	@Override
 	public void endTask() {
 		if (taskAction != null) {
+			controlsAdapter.getMapContent().setLandingDestinationHarbor(null);
 			switch (taskAction.getActionType()) {
 			case SHOW_CONSTRUCTION_MARK:
 				fireAction(new ShowConstructionMarksAction(null));
@@ -230,6 +234,14 @@ public class AndroidControls implements IControls, ActionFireable, TaskControls 
 	private void startTask(IAction action) {
 		endTask();
 		taskAction = action;
+		if (action instanceof AskSetTradingWaypointAction
+				&& ((AskSetTradingWaypointAction) action).getWaypoint() == EWaypointType.DESTINATION
+				&& selection != null && selection.getSize() == 1) {
+			ISelectable selected = selection.get(0);
+			if (selected instanceof IBuilding.ITrading && ((IBuilding.ITrading) selected).isSeaTrading()) {
+				controlsAdapter.getMapContent().setLandingDestinationHarbor((IBuilding.ITrading) selected);
+			}
+		}
 	}
 
 	private void updateTask(IAction action) {
