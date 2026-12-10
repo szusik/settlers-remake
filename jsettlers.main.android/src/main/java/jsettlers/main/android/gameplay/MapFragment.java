@@ -49,6 +49,7 @@ import go.graphics.area.Area;
 import go.graphics.region.Region;
 import jsettlers.common.selectable.ESelectionType;
 import jsettlers.common.selectable.ISelectionSet;
+import jsettlers.graphics.localization.Labels;
 import jsettlers.graphics.map.MapContent;
 import jsettlers.graphics.map.draw.ImageProvider;
 import jsettlers.logic.constants.MatchConstants;
@@ -87,6 +88,7 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 	private static final String TAG_FRAGMENT_GOODS_MENU = "com.jsettlers.goodsmenufragment";
 	private static final String TAG_FRAGMENT_SETTLERS_MENU = "com.jsettlers.settlersmenufragment";
 	private static final String TAG_FRAGMENT_BUILD_QUEUE_MENU = "com.jsettlers.buildqueuemenufragment";
+	private static final String TAG_FRAGMENT_BUILDING_ALERTS_MENU = "com.jsettlers.buildingalertsmenufragment";
 	private static final String SAVE_BOTTOM_SHEET_STATE = "save_bottom_sheet_state";
 
 	private SelectionControls selectionControls;
@@ -104,6 +106,8 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 	FrameLayout frameLayout;
 	@ViewById(R.id.bottom_sheet)
 	View bottomSheet;
+	@ViewById(R.id.button_building_alerts_menu)
+	View buildingAlertsButton;
 	@ViewById(R.id.performance_overlay)
 	PerformanceOverlayView performanceOverlay;
 	@ViewById(R.id.layout_selection_groups)
@@ -120,6 +124,7 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 		bottomSheetBehavior = ViewPagerBottomSheetBehavior.from(bottomSheet);
 		bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
 		bottomSheetBehavior.setHideable(false);
+		buildingAlertsButton.setContentDescription(Labels.getString("building_notifications_title"));
 	}
 
 	@AfterViews
@@ -357,6 +362,18 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 		if (getChildFragmentManager().findFragmentByTag(TAG_FRAGMENT_BUILD_QUEUE_MENU) == null) {
 			getChildFragmentManager().beginTransaction()
 					.replace(R.id.container_menu, BuildQueueMenuFragment.newInstance(), TAG_FRAGMENT_BUILD_QUEUE_MENU)
+					.commit();
+		}
+	}
+
+	@Click(R.id.button_building_alerts_menu)
+	void showBuildingAlertsMenu() {
+		removeSelectionMenu();
+		showMenu();
+
+		if (getChildFragmentManager().findFragmentByTag(TAG_FRAGMENT_BUILDING_ALERTS_MENU) == null) {
+			getChildFragmentManager().beginTransaction()
+					.replace(R.id.container_menu, BuildQueueMenuFragment.newAlertsInstance(), TAG_FRAGMENT_BUILDING_ALERTS_MENU)
 					.commit();
 		}
 	}

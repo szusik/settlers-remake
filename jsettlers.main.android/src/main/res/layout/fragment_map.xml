@@ -65,6 +65,12 @@
 					android:layout_height="wrap_content"
 					android:text="@string/build_queue"/>
 
+				<ImageButton
+					android:id="@+id/button_building_alerts_menu"
+					android:layout_width="48dp"
+					android:layout_height="48dp"
+					android:src="@android:drawable/ic_dialog_email"/>
+
 			</LinearLayout>
 
 			<FrameLayout

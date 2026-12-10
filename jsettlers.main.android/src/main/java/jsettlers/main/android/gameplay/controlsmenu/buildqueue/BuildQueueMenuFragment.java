@@ -18,18 +18,30 @@ import org.androidannotations.annotations.AfterViews;
 import org.androidannotations.annotations.EFragment;
 import org.androidannotations.annotations.ViewById;
 
+import android.os.Bundle;
 import android.support.v4.app.Fragment;
 import android.support.v4.app.FragmentManager;
 import android.support.v4.app.FragmentPagerAdapter;
 import android.support.v4.view.ViewPager;
+import android.view.View;
 
 import biz.laenger.android.vpbs.BottomSheetUtils;
 import jsettlers.main.android.R;
 
 @EFragment(R.layout.menu_view_pager)
 public class BuildQueueMenuFragment extends Fragment {
+	private static final String SHOW_ALERTS = "show_alerts";
+
 	public static BuildQueueMenuFragment newInstance() {
 		return new BuildQueueMenuFragment_();
+	}
+
+	public static BuildQueueMenuFragment newAlertsInstance() {
+		BuildQueueMenuFragment fragment = newInstance();
+		Bundle arguments = new Bundle();
+		arguments.putBoolean(SHOW_ALERTS, true);
+		fragment.setArguments(arguments);
+		return fragment;
 	}
 
 	@ViewById(R.id.view_pager)
@@ -37,6 +49,11 @@ public class BuildQueueMenuFragment extends Fragment {
 
 	@AfterViews
 	void setupBottomSheet() {
+		Bundle arguments = getArguments();
+		boolean showAlerts = arguments != null && arguments.getBoolean(SHOW_ALERTS);
+		if (showAlerts) {
+			getView().findViewById(R.id.circle_indicator).setVisibility(View.GONE);
+		}
 		BottomSheetUtils.setupViewPager(viewPager); // lets the list scroll inside of the bottom sheet
 		viewPager.setAdapter(new FragmentPagerAdapter(getChildFragmentManager()) {
 			@Override
@@ -46,7 +63,7 @@ public class BuildQueueMenuFragment extends Fragment {
 
 			@Override
 			public Fragment getItem(int position) {
-				return BuildQueueFragment.newInstance();
+				return showAlerts ? new BuildingAlertsFragment() : BuildQueueFragment.newInstance();
 			}
 		});
 	}

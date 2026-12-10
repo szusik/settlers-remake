@@ -100,6 +100,7 @@ import jsettlers.graphics.map.draw.Background;
 import jsettlers.graphics.map.draw.DrawConstants;
 import jsettlers.graphics.map.draw.ImageProvider;
 import jsettlers.graphics.map.draw.MapObjectDrawer;
+import jsettlers.graphics.messages.BuildingNotifications;
 import jsettlers.graphics.messages.Messenger;
 import jsettlers.graphics.sound.BackgroundSound;
 import jsettlers.graphics.sound.MusicManager;
@@ -198,6 +199,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 	private final FramerateComputer framerate = new FramerateComputer();
 
 	private final Messenger messenger;
+	private final BuildingNotifications buildingNotifications = new BuildingNotifications();
 	private volatile List<BuildingWarningHit> buildingWarningHits = Collections.emptyList();
 	private final SoundManager soundmanager;
 	private final MusicManager musicManager;
@@ -1162,8 +1164,14 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 	}
 
 	public void addMessage(IMessage message) {
-		if (textDrawPosition == ETextDrawPosition.DESKTOP && message.getSourceBuilding() != null && controls.takeBuildingMessage(message)) {
-			return; // the side panel lists building warnings
+		if (message.getSourceBuilding() != null) {
+			if (textDrawPosition == ETextDrawPosition.MOBILE) {
+				buildingNotifications.add(message);
+				return;
+			}
+			if (textDrawPosition == ETextDrawPosition.DESKTOP && controls.takeBuildingMessage(message)) {
+				return;
+			}
 		}
 
 		boolean printMsg;
@@ -1181,6 +1189,10 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 				break;
 			}
 		}
+	}
+
+	public BuildingNotifications getBuildingNotifications() {
+		return buildingNotifications;
 	}
 
 	public void playSound(int soundId, float volume) {
