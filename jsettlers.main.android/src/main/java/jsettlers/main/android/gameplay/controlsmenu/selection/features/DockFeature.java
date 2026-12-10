@@ -18,6 +18,7 @@ package jsettlers.main.android.gameplay.controlsmenu.selection.features;
 import android.support.design.widget.Snackbar;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import jsettlers.common.action.Action;
 import jsettlers.common.action.EActionType;
@@ -54,6 +55,8 @@ public class DockFeature extends SelectionFeature implements DrawListener, Actio
 	private final MenuNavigator menuNavigator;
 
 	private final InGameButton placeDockButton;
+	private final View ferryOption;
+	private final View tradeShipOption;
 	private final ImageView ferryImageView;
 	private final ImageView tradeShipImageView;
 
@@ -73,12 +76,16 @@ public class DockFeature extends SelectionFeature implements DrawListener, Actio
 		placeDockButton.setOnClickListener(this::setDockClicked);
 		OriginalImageProvider.get(placeDockImageLink).setAsImage(placeDockButton.getImageView());
 
+		ferryOption = getView().findViewById(R.id.ship_option_ferry);
+		ferryOption.setOnClickListener(v -> actionControls.fireAction(new Action(EActionType.MAKE_FERRY)));
+		((TextView) getView().findViewById(R.id.ship_name_ferry)).setText(Labels.getName(EShipType.FERRY.movableType));
 		ferryImageView = (ImageView) getView().findViewById(R.id.imageView_ferry);
-		ferryImageView.setOnClickListener(v -> actionControls.fireAction(new Action(EActionType.MAKE_FERRY)));
 		OriginalImageProvider.get(ferryImageLink).setAsImage(ferryImageView);
 
+		tradeShipOption = getView().findViewById(R.id.ship_option_cargo);
+		tradeShipOption.setOnClickListener(v -> actionControls.fireAction(new Action(EActionType.MAKE_CARGO_SHIP)));
+		((TextView) getView().findViewById(R.id.ship_name_cargo)).setText(Labels.getName(EShipType.CARGO_SHIP.movableType));
 		tradeShipImageView = (ImageView) getView().findViewById(R.id.imageView_tradeShip);
-		tradeShipImageView.setOnClickListener(v -> actionControls.fireAction(new Action(EActionType.MAKE_CARGO_SHIP)));
 		OriginalImageProvider.get(tradeShipImageLink).setAsImage(tradeShipImageView);
 	}
 
@@ -124,28 +131,15 @@ public class DockFeature extends SelectionFeature implements DrawListener, Actio
 
 	private void update() {
 		if (!getBuildingState().isConstruction()) {
-			ferryImageView.setVisibility(View.VISIBLE);
-			tradeShipImageView.setVisibility(View.VISIBLE);
+			ferryOption.setVisibility(View.VISIBLE);
+			tradeShipOption.setVisibility(View.VISIBLE);
 
 			DockyardBuilding dockyard = (DockyardBuilding) getBuilding();
 			EShipType orderedShip = dockyard.getOrderedShipType();
 
 			if (currentOrderedShip != orderedShip) {
-				switch (orderedShip) {
-				case FERRY:
-					OriginalImageProvider.get(ferrySelectedImageLink).setAsImage(ferryImageView);
-					OriginalImageProvider.get(tradeShipImageLink).setAsImage(tradeShipImageView);
-					break;
-				case CARGO_SHIP:
-					OriginalImageProvider.get(ferryImageLink).setAsImage(ferryImageView);
-					OriginalImageProvider.get(tradeShipSelectedImageLink).setAsImage(tradeShipImageView);
-					break;
-				default:
-					OriginalImageProvider.get(ferryImageLink).setAsImage(ferryImageView);
-					OriginalImageProvider.get(tradeShipImageLink).setAsImage(tradeShipImageView);
-					break;
-				}
-
+				OriginalImageProvider.get(orderedShip == EShipType.FERRY ? ferrySelectedImageLink : ferryImageLink).setAsImage(ferryImageView);
+				OriginalImageProvider.get(orderedShip == EShipType.CARGO_SHIP ? tradeShipSelectedImageLink : tradeShipImageLink).setAsImage(tradeShipImageView);
 				currentOrderedShip = orderedShip;
 			}
 		}

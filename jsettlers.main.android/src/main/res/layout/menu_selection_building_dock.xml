@@ -45,12 +45,28 @@
 			android:layout_width="0dp"
 			android:layout_height="1dp"/>
 
-		<ImageView
-			android:id="@+id/imageView_tradeShip"
-			android:layout_width="64dp"
-			android:layout_height="48dp"
+		<LinearLayout
+			android:id="@+id/ship_option_cargo"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:gravity="center_horizontal"
+			android:orientation="vertical"
+			android:focusable="true"
 			android:visibility="gone"
-			android:background="?attr/selectableItemBackgroundBorderless"/>
+			android:background="?attr/selectableItemBackgroundBorderless">
+
+			<ImageView
+				android:id="@+id/imageView_tradeShip"
+				android:layout_width="64dp"
+				android:layout_height="48dp"/>
+
+			<TextView
+				android:id="@+id/ship_name_cargo"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:gravity="center"
+				android:textSize="12sp"/>
+		</LinearLayout>
 
 		<Space
 			android:layout_weight="1"
@@ -81,12 +97,28 @@
 			android:layout_width="0dp"
 			android:layout_height="1dp"/>
 
-		<ImageView
-			android:id="@+id/imageView_ferry"
-			android:layout_width="64dp"
-			android:layout_height="48dp"
+		<LinearLayout
+			android:id="@+id/ship_option_ferry"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:gravity="center_horizontal"
+			android:orientation="vertical"
+			android:focusable="true"
 			android:visibility="gone"
-			android:background="?attr/selectableItemBackgroundBorderless"/>
+			android:background="?attr/selectableItemBackgroundBorderless">
+
+			<ImageView
+				android:id="@+id/imageView_ferry"
+				android:layout_width="64dp"
+				android:layout_height="48dp"/>
+
+			<TextView
+				android:id="@+id/ship_name_ferry"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:gravity="center"
+				android:textSize="12sp"/>
+		</LinearLayout>
 
 		<Space
 			android:layout_weight="1"
