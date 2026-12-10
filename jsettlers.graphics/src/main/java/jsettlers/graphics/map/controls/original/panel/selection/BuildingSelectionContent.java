@@ -341,6 +341,10 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
 		updatePanelContent();
 	}
 
+	public IBuilding getBuilding() {
+		return building;
+	}
+
 	private void updatePanelContent() {
 		lastState = new BuildingState(building);
 		currentWarning = getCurrentWarning();

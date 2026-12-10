@@ -1815,10 +1815,24 @@ public final class MainGrid implements Serializable {
 
 		@Override
 		public boolean isCoastReachable(ShortPoint2D position) {
-			return !HexGridArea.stream(position.x, position.y, 0, 3)
+			return isCoastReachable(position.x, position.y);
+		}
+
+		private boolean isCoastReachable(int x, int y) {
+			return !HexGridArea.stream(x, y, 0, 3)
 							   .filterBounds(width, height)
-							   .filter((x, y) -> !landscapeGrid.getLandscapeTypeAt(x, y).isWater)
+							   .filter((nearX, nearY) -> !landscapeGrid.getLandscapeTypeAt(nearX, nearY).isWater)
 							   .isEmpty();
+		}
+
+		@Override
+		public boolean isPotentialLandingDestination(ShortPoint2D dock, int x, int y) {
+			return isInBounds(x, y) && isInBounds(dock.x, dock.y)
+					&& (x != dock.x || y != dock.y)
+					&& !landscapeGrid.isBlockedFor(x, y, true)
+					&& movableGrid.hasNoMovableAt(x, y)
+					&& isCoastReachable(x, y)
+					&& landscapeGrid.isInSameSeaPartition(dock.x, dock.y, x, y);
 		}
 
 		@Override

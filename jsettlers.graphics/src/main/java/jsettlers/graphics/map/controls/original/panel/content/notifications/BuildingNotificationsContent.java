@@ -9,6 +9,7 @@ import go.graphics.text.TextDrawer;
 import jsettlers.common.action.Action;
 import jsettlers.common.action.SelectBuildingAction;
 import jsettlers.common.buildings.IBuilding;
+import jsettlers.common.menu.messages.EMessageType;
 import jsettlers.common.menu.messages.IMessage;
 import jsettlers.graphics.action.ActionFireable;
 import jsettlers.graphics.action.ExecutableAction;
@@ -22,7 +23,7 @@ import jsettlers.graphics.ui.UIPanel;
 /**
  * Collects the warnings buildings send, like a farm that has no space to plant or a stonecutter that finds no more stone. A click on a warning selects its building.
  * <p>
- * Every building warning is sent because the building cannot work, so a warning is dropped as soon as its building can work again or is destroyed.
+ * Work warnings are dropped when the building can work again. Command results remain until replaced or cleared.
  */
 public class BuildingNotificationsContent extends AbstractContentProvider {
 	private static final int MAX_ENTRIES = 40;
@@ -45,18 +46,23 @@ public class BuildingNotificationsContent extends AbstractContentProvider {
 	}
 
 	/**
-	 * Adds a warning of a building. A warning that is already listed for the same building is not added again: buildings repeat their warnings for as long as the problem lasts.
+	 * Adds a building notification, deduplicating work warnings and replacing the previous command result.
 	 */
 	public synchronized void add(IMessage message) {
 		IBuilding building = message.getSourceBuilding();
 		String label = message.getMessageLabel();
-		for (Entry entry : entries) {
-			if (entry.building == building && entry.label.equals(label)) {
-				return;
+		boolean commandResult = message.getType() == EMessageType.BUILDING_STATUS;
+		if (commandResult) {
+			entries.removeIf(entry -> entry.building == building && entry.commandResult);
+		} else {
+			for (Entry entry : entries) {
+				if (entry.building == building && entry.label.equals(label)) {
+					return;
+				}
 			}
 		}
 
-		entries.add(0, new Entry(building, label));
+		entries.add(0, new Entry(building, label, commandResult));
 		while (entries.size() > MAX_ENTRIES) {
 			entries.remove(entries.size() - 1);
 		}
@@ -76,7 +82,7 @@ public class BuildingNotificationsContent extends AbstractContentProvider {
 	}
 
 	private synchronized List<Entry> currentEntries() {
-		entries.removeIf(entry -> entry.building.isDestroyed() || !entry.building.cannotWork());
+		entries.removeIf(entry -> entry.building.isDestroyed() || (!entry.commandResult && !entry.building.cannotWork()));
 		return new ArrayList<>(entries);
 	}
 
@@ -104,10 +110,12 @@ public class BuildingNotificationsContent extends AbstractContentProvider {
 	private static final class Entry {
 		private final IBuilding building;
 		private final String label;
+		private final boolean commandResult;
 
-		private Entry(IBuilding building, String label) {
+		private Entry(IBuilding building, String label, boolean commandResult) {
 			this.building = building;
 			this.label = label;
+			this.commandResult = commandResult;
 		}
 	}
 

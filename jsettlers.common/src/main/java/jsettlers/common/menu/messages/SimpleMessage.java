@@ -94,6 +94,9 @@ public class SimpleMessage implements IMessage {
 
 	@Override
 	public boolean duplicates(IMessage m) {
+		if (type == EMessageType.BUILDING_STATUS) {
+			return false;
+		}
 		if (m.getSourceBuilding() == sourceBuilding
 				&& (m.getSender() == this.sender)
 				&& m.getMessageLabel().equals(this.messageLabel)
@@ -154,6 +157,10 @@ public class SimpleMessage implements IMessage {
 
 	public static String cannotFindWorkLabel(IBuilding building) {
 		return "cannot_find_work_" + building.getBuildingVariant().getType();
+	}
+
+	public static IMessage buildingStatus(IBuilding building, String messageLabel) {
+		return new SimpleMessage(EMessageType.BUILDING_STATUS, messageLabel, (byte) -1, building.getPosition(), building);
 	}
 
 	/**

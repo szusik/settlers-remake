@@ -176,5 +176,7 @@ public interface IBuildingsGrid {
 
 	boolean isCoastReachable(ShortPoint2D position);
 
+	boolean isPotentialLandingDestination(ShortPoint2D dock, int x, int y);
+
 	DockPosition findValidDockPosition(ShortPoint2D requestedDockPosition, ShortPoint2D buildingPosition, int maxRadius);
 }

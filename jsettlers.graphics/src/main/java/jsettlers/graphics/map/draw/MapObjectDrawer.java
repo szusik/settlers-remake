@@ -574,7 +574,7 @@ public class MapObjectDrawer {
 				break;
 
 			case CONSTRUCTION_MARK:
-				drawConstructionMark(x, y, object, color);
+				drawConstructionMark(x, y, object.getStateProgress(), color);
 				break;
 
 			case FLAG_ROOF:
@@ -634,8 +634,12 @@ public class MapObjectDrawer {
 		}
 	}
 
-	private void drawConstructionMark(int x, int y, IMapObject object, float color) {
-		drawByProgress(x, y, CONSTRUCTION_MARK_Z, 4, 6, object.getStateProgress(), color);
+	public void drawLandingDestinationMark(int x, int y, byte fogStatus) {
+		drawConstructionMark(x, y, 0, getColor(fogStatus));
+	}
+
+	private void drawConstructionMark(int x, int y, float progress, float color) {
+		drawByProgress(x, y, CONSTRUCTION_MARK_Z, 4, 6, progress, color);
 	}
 
 	private void drawRoofFlag(int x, int y, IMapObject object, float color) {

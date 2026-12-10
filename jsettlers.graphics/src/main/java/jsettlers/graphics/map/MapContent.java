@@ -59,6 +59,7 @@ import jsettlers.common.action.SelectMovablesAction;
 import jsettlers.common.action.ShowConstructionMarksAction;
 import jsettlers.common.buildings.BuildingVariant;
 import jsettlers.common.buildings.EBuildingType;
+import jsettlers.common.buildings.IBuilding;
 import jsettlers.common.images.AnimationSequence;
 import jsettlers.common.images.EImageLinkType;
 import jsettlers.common.images.ImageLink;
@@ -230,6 +231,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 	private EDebugColorModes debugColorMode = EDebugColorModes.NONE;
 
 	private PlacementBuilding placementBuilding;
+	private volatile IBuilding.ITrading landingDestinationHarbor;
 
 	private UIPoint currentSelectionAreaEnd;
 	private boolean actionThreadIsSlow;
@@ -625,11 +627,19 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 		drawer.drawString(x, y, string);
 	}
 
+	public void setLandingDestinationHarbor(IBuilding.ITrading harbor) {
+		landingDestinationHarbor = harbor;
+	}
+
 	/**
 	 * Draws the main content (buildings, settlers, ...), assuming the context is set up.
 	 */
 	private void drawMain(FloatRectangle screen) {
 		MapRectangle area = this.context.getConverter().getMapForScreen(screen);
+		IBuilding.ITrading harbor = landingDestinationHarbor;
+		if (harbor != null && harbor.isDestroyed()) {
+			harbor = null;
+		}
 
 		double bottomDrawY = screen.getMinY() - OVERDRAW_BOTTOM_PX;
 
@@ -647,7 +657,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 			int endX = Math.min(area.getLineEndX(line), width - 1);
 			int startX = Math.max(area.getLineStartX(line), 0);
 			for(int x = startX; x <= endX; x++) {
-				drawTile(x, y);
+				drawTile(x, y, harbor);
 				if(!linePartiallyVisible) {
 					double drawSpaceY = this.context.getConverter().getViewY(x, y, heightGrid == null ? this.context.getHeight(x, y) : heightGrid[x][y]);
 					if (drawSpaceY > bottomDrawY) {
@@ -673,7 +683,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 		}
 	}
 
-	private void drawTile(int x, int y) {
+	private void drawTile(int x, int y, IBuilding.ITrading harbor) {
 		int tileIndex = x+y*width;
 
 		byte fow = visibleGrid != null && ((IDirectGridProvider)map).isFoWEnabled() ? visibleGrid[x][y] : map.getVisibleStatus(x, y);
@@ -695,6 +705,10 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 		}
 
 		if(fogClear) {
+			if (harbor != null && harbor.canSetDestinationAt(x, y)) {
+				objectDrawer.drawLandingDestinationMark(x, y, fow);
+			}
+
 			IGraphicsMovable movable = movableGrid != null ? movableGrid[tileIndex] : map.getMovableAt(x, y);
 			if (movable != null) {
 				this.objectDrawer.draw(movable);

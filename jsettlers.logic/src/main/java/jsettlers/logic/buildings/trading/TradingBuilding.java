@@ -111,6 +111,10 @@ public abstract class TradingBuilding extends Building implements IBuilding.ITra
 			waypointType = EWaypointType.DESTINATION;
 		}
 
+		updateWaypoint(waypointType, findClosestReachablePosition(waypointType, position));
+	}
+
+	protected void updateWaypoint(EWaypointType waypointType, ShortPoint2D position) {
 		if (isSelected()) {
 			drawWaypointLine(false);
 		}
@@ -118,26 +122,24 @@ public abstract class TradingBuilding extends Building implements IBuilding.ITra
 			Arrays.fill(waypoints, null);
 		}
 
-		ShortPoint2D closestReachableLocation = findClosestReachablePosition(waypointType, position);
-		if (closestReachableLocation == null || !isWaypointFulfillingPreconditions(waypointType, closestReachableLocation)) {
+		if (position == null) {
 			return;
 		}
 
-		waypoints[waypointType.ordinal()] = closestReachableLocation;
+		waypoints[waypointType.ordinal()] = position;
 
 		if (isSelected()) {
 			drawWaypointLine(true);
 		}
 	}
 
-	protected boolean isWaypointFulfillingPreconditions(EWaypointType waypointType, ShortPoint2D position) {
-		return true;
-	}
-
-	private ShortPoint2D findClosestReachablePosition(EWaypointType waypointType, ShortPoint2D targetPosition) {
+	protected ShortPoint2D findClosestReachablePosition(EWaypointType waypointType, ShortPoint2D targetPosition) {
 		ShortPoint2D waypointBefore = getWaypointsStartPosition();
+		if (waypointBefore == null) {
+			return null;
+		}
 
-		for (int index = waypointType.ordinal() - 1; index >= 0; index--) {
+		for (int index = waypointType == EWaypointType.DESTINATION ? -1 : waypointType.ordinal() - 1; index >= 0; index--) {
 			if (waypoints[index] != null) {
 				waypointBefore = waypoints[index];
 				break;

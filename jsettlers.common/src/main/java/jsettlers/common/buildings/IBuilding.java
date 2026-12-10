@@ -190,6 +190,10 @@ public interface IBuilding extends IMapObject, IPlayerable, ISelectable, ILocata
 		 * @return True for sea trading buildings.
 		 */
 		boolean isSeaTrading();
+
+		default boolean canSetDestinationAt(int x, int y) {
+			return false;
+		}
 	}
 
 	interface IShipConstruction extends IBuilding {

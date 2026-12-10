@@ -26,6 +26,7 @@ import jsettlers.common.action.PointAction;
 import jsettlers.common.action.SetDockAction;
 import jsettlers.common.action.SetTradingWaypointAction;
 import jsettlers.common.action.SetTradingWaypointAction.EWaypointType;
+import jsettlers.common.buildings.IBuilding;
 import jsettlers.common.images.EImageLinkType;
 import jsettlers.common.images.OriginalImageLink;
 import jsettlers.common.map.IGraphicsGrid;
@@ -44,6 +45,7 @@ import jsettlers.graphics.map.controls.original.panel.content.ESecondaryTabType;
 import jsettlers.graphics.map.controls.original.panel.content.MessageContent;
 import jsettlers.graphics.map.controls.original.panel.content.buildqueue.BuildQueueContent;
 import jsettlers.graphics.map.controls.original.panel.content.notifications.BuildingNotificationsContent;
+import jsettlers.graphics.map.controls.original.panel.selection.BuildingSelectionContent;
 import jsettlers.graphics.ui.Button;
 import jsettlers.graphics.ui.CountArrows;
 import jsettlers.graphics.ui.Label;
@@ -240,6 +242,8 @@ public class MainPanel extends UIPanel {
 		contentContainer.removeAll();
 		contentContainer.addChild(content.getPanel(), 0, 0, 1, 1);
 		activeContent = content;
+		parentMapContent.setLandingDestinationHarbor(content instanceof SelectPointMessage
+				? ((SelectPointMessage) content).destinationHarbor : null);
 
 		sendMapPositionChange();
 
@@ -344,9 +348,16 @@ public class MainPanel extends UIPanel {
 	 * @author Michael Zangl
 	 */
 	public static class SelectPointMessage extends MessageContent {
+		private final IBuilding.ITrading destinationHarbor;
+
 		public SelectPointMessage(String message) {
+			this(message, null);
+		}
+
+		private SelectPointMessage(String message, IBuilding.ITrading destinationHarbor) {
 			super(message, null, null,
 					Labels.getString("abort"), new Action(EActionType.ABORT));
+			this.destinationHarbor = destinationHarbor;
 		}
 
 		@Override
@@ -399,17 +410,24 @@ public class MainPanel extends UIPanel {
 				}
 			});
 			return null;
-		case ASK_SET_TRADING_WAYPOINT:
+		case ASK_SET_TRADING_WAYPOINT: {
 			goBackContent = activeContent;
 			final EWaypointType wp = ((AskSetTradingWaypointAction) action).getWaypoint();
-			setContent(new SelectPointMessage(
-					Labels.getString("click_set_trading_waypoint_" + wp)) {
+			IBuilding.ITrading destinationHarbor = null;
+			if (wp == EWaypointType.DESTINATION && activeContent instanceof BuildingSelectionContent) {
+				IBuilding building = ((BuildingSelectionContent) activeContent).getBuilding();
+				if (building instanceof IBuilding.ITrading && ((IBuilding.ITrading) building).isSeaTrading()) {
+					destinationHarbor = (IBuilding.ITrading) building;
+				}
+			}
+			setContent(new SelectPointMessage(Labels.getString("click_set_trading_waypoint_" + wp), destinationHarbor) {
 				@Override
 				public PointAction getSelectAction(ShortPoint2D position) {
 					return new SetTradingWaypointAction(wp, position);
 				}
 			});
 			return null;
+		}
 		case ASK_DESTROY:
 			goBackContent = activeContent;
 			setContent(new MessageContent(

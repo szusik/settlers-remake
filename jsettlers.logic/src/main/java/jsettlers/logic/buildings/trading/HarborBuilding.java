@@ -14,9 +14,10 @@
  *******************************************************************************/
 package jsettlers.logic.buildings.trading;
 
-import jsettlers.common.action.SetTradingWaypointAction;
+import jsettlers.common.action.SetTradingWaypointAction.EWaypointType;
 import jsettlers.common.buildings.EBuildingType;
 import jsettlers.common.material.EMaterialType;
+import jsettlers.common.menu.messages.SimpleMessage;
 import jsettlers.common.position.ShortPoint2D;
 import jsettlers.logic.DockPosition;
 import jsettlers.logic.buildings.IBuildingsGrid;
@@ -37,7 +38,7 @@ import java.util.function.Function;
 public class HarborBuilding extends TradingBuilding implements IDockBuilding {
 
 	private static final long serialVersionUID = -8477261512687011185L;
-	private DockPosition dockPosition = null;
+	private volatile DockPosition dockPosition = null;
 
 	public HarborBuilding(EBuildingType type, Player player, ShortPoint2D position, IBuildingsGrid buildingsGrid) {
 		super(type, player, position, buildingsGrid);
@@ -46,13 +47,20 @@ public class HarborBuilding extends TradingBuilding implements IDockBuilding {
 
 	@Override
 	public ShortPoint2D getWaypointsStartPosition() {
-		return dockPosition != null ? dockPosition.getWaterPosition() : null;
+		DockPosition dock = dockPosition;
+		return dock != null ? dock.getWaterPosition() : null;
 	}
 
 
 	@Override
 	public boolean isSeaTrading() {
 		return true;
+	}
+
+	@Override
+	public boolean canSetDestinationAt(int x, int y) {
+		ShortPoint2D start = getWaypointsStartPosition();
+		return start != null && grid.isPotentialLandingDestination(start, x, y);
 	}
 
 	@Override
@@ -67,8 +75,33 @@ public class HarborBuilding extends TradingBuilding implements IDockBuilding {
 	}
 
 	@Override
-	protected boolean isWaypointFulfillingPreconditions(SetTradingWaypointAction.EWaypointType waypointType, ShortPoint2D position) {
-		return waypointType != SetTradingWaypointAction.EWaypointType.DESTINATION || grid.isCoastReachable(position);
+	public void setWaypoint(EWaypointType waypointType, ShortPoint2D position) {
+		if (waypointType != EWaypointType.DESTINATION && isTargetSet()) {
+			super.setWaypoint(waypointType, position);
+			return;
+		}
+
+		if (dockPosition == null) {
+			showTargetStatus("harbor_target_missing_dock");
+			return;
+		}
+
+		ShortPoint2D destination = findClosestReachablePosition(EWaypointType.DESTINATION, position);
+		if (destination == null) {
+			showTargetStatus("harbor_target_unreachable");
+			return;
+		}
+		if (!grid.isCoastReachable(destination)) {
+			showTargetStatus("harbor_target_too_far_from_shore");
+			return;
+		}
+
+		updateWaypoint(EWaypointType.DESTINATION, destination);
+		showTargetStatus("harbor_target_set");
+	}
+
+	private void showTargetStatus(String messageLabel) {
+		getPlayer().showMessage(SimpleMessage.buildingStatus(this, messageLabel));
 	}
 
 	@Override

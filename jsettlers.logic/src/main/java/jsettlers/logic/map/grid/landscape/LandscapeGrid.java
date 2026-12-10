@@ -248,7 +248,7 @@ public final class LandscapeGrid implements Serializable, IWalkableGround, IFlat
 		realBlockedPartitions.put(alias, real);
 	}
 
-	private void updateBlockedPartition(int x, int y, EPartitionType to) {
+	private synchronized void updateBlockedPartition(int x, int y, EPartitionType to) {
 		if(!updateBlocked) return;
 
 		EPartitionType from = getPartitionTypeAt(x, y);
@@ -411,19 +411,30 @@ public final class LandscapeGrid implements Serializable, IWalkableGround, IFlat
 		return EPartitionType.fromInt(blockedPartitions[x + y * width]);
 	}
 
-	public short getBlockedPartitionAt(int x, int y) {
+	public synchronized short getBlockedPartitionAt(int x, int y) {
 		short mapIndex = blockedPartitions[x + y * width];
-		short realIndex = mapIndex;
-		short realValue;
-		while((realValue = realBlockedPartitions.getOrDefault(realIndex, realIndex)) != realIndex) {
-			realIndex = realValue;
-		}
-
+		short realIndex = resolveBlockedPartition(mapIndex);
 		if(mapIndex != realIndex) {
 			realBlockedPartitions.put(mapIndex, realIndex);
 			blockedPartitions[x + y*width] = realIndex;
 		}
-		return realValue;
+		return realIndex;
+	}
+
+	private short resolveBlockedPartition(short partition) {
+		short resolved;
+		while ((resolved = realBlockedPartitions.getOrDefault(partition, partition)) != partition) {
+			partition = resolved;
+		}
+		return resolved;
+	}
+
+	public synchronized boolean isInSameSeaPartition(int x1, int y1, int x2, int y2) {
+		short first = blockedPartitions[x1 + y1 * width];
+		short second = blockedPartitions[x2 + y2 * width];
+		return EPartitionType.fromInt(first) == EPartitionType.SEA_PARTITION
+				&& EPartitionType.fromInt(second) == EPartitionType.SEA_PARTITION
+				&& resolveBlockedPartition(first) == resolveBlockedPartition(second);
 	}
 
 	@Override
@@ -491,7 +502,7 @@ public final class LandscapeGrid implements Serializable, IWalkableGround, IFlat
 		updateBlockedPartition(x, y, type);
 	}
 
-	public void generateBlockedPartitions() {
+	public synchronized void generateBlockedPartitions() {
 		assert !updateBlocked;
 		calculateBlockedPartition(EPartitionType.LAND_PARTITION, true);
 		calculateBlockedPartition(EPartitionType.SEA_PARTITION, true);
