@@ -53,6 +53,10 @@ public abstract class SpawnBuilding extends Building {
 
 	@Override
 	protected int subTimerEvent() {
+		if (getPlayer().shouldRemoveSettler(getMovableType())) {
+			return getProducePeriod();
+		}
+
 		int rescheduleDelay;
 		ILogicMovable movableAtDoor = super.grid.getMovable(super.getDoor());
 

@@ -26,6 +26,7 @@ import jsettlers.common.buildings.BuildQueueEntry;
 import jsettlers.common.material.EMaterialType;
 import jsettlers.common.menu.messages.IMessage;
 import jsettlers.common.menu.messages.IMessenger;
+import jsettlers.common.movable.EMovableType;
 import jsettlers.common.player.ECivilisation;
 import jsettlers.common.player.EWinState;
 import jsettlers.common.player.ICombatStrengthInformation;
@@ -35,6 +36,8 @@ import jsettlers.logic.buildings.Building;
 import jsettlers.logic.trading.TradeManager;
 import jsettlers.logic.map.grid.partition.data.MaterialCounts;
 import jsettlers.logic.map.grid.partition.manager.materials.offers.IOffersCountListener;
+import jsettlers.logic.movable.MovableManager;
+import jsettlers.logic.movable.interfaces.ILogicMovable;
 
 /**
  * This class represents a player in the game. It can be used to access player specific statistics and methods.
@@ -206,7 +209,20 @@ public class Player implements Serializable, IMessenger, IInGamePlayer, IOffersC
 	}
 
 	public void setWinState(EWinState newState) {
+		boolean defeated = winState != EWinState.LOST && newState == EWinState.LOST;
 		winState = newState;
+		if (defeated) {
+			for (ILogicMovable movable : MovableManager.getAllMovables()) {
+				if (movable.getPlayer() == this && shouldRemoveSettler(movable.getMovableType())) {
+					movable.kill();
+				}
+			}
+		}
+	}
+
+	public boolean shouldRemoveSettler(EMovableType type) {
+		return winState == EWinState.LOST && !type.isSoldier() && !type.isShip()
+				&& type != EMovableType.DONKEY && type != EMovableType.WHITEFLAGGED_DONKEY;
 	}
 
 	public boolean hasSameTeam(Player player) {

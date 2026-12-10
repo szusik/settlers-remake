@@ -429,6 +429,10 @@ public abstract class Movable implements ILogicMovable, FoWTask {
 		if (!isAlive()) {
 			return -1;
 		}
+		if (player.shouldRemoveSettler(movableType)) {
+			kill();
+			return -1;
+		}
 
 		NodeStatus status = NodeStatus.SUCCESS;
 

@@ -57,12 +57,23 @@ public class FerryMovable extends AttackableMovable implements IFerryMovable {
 	}
 
 	@Override
-	public List<? extends IAttackableHumanMovable> getPassengers() {
-		return passengers;
+	public synchronized List<? extends IAttackableHumanMovable> getPassengers() {
+		return List.copyOf(passengers);
 	}
 
 	@Override
-	public boolean addPassenger(IAttackableHumanMovable movable) {
+	public int timerEvent() {
+		removeDeadPassengers();
+		return super.timerEvent();
+	}
+
+	private synchronized void removeDeadPassengers() {
+		passengers.removeIf(passenger -> !passenger.isAlive());
+	}
+
+	@Override
+	public synchronized boolean addPassenger(IAttackableHumanMovable movable) {
+		removeDeadPassengers();
 		if (passengers.size() == IGraphicsFerry.MAX_NUMBER_OF_PASSENGERS) return false;
 
 		passengers.add(movable);
@@ -70,7 +81,8 @@ public class FerryMovable extends AttackableMovable implements IFerryMovable {
 	}
 
 	@Override
-	public void unloadFerry() {
+	public synchronized void unloadFerry() {
+		removeDeadPassengers();
 		if (passengers.isEmpty()) {
 			return;
 		}
