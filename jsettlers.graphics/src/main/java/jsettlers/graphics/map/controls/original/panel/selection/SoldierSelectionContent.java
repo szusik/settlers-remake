@@ -163,7 +163,7 @@ public class SoldierSelectionContent extends AbstractSelectionContent {
 			}
 
 			if (count > 0) {
-				SelectionRow row = new SelectionRow(bestEntry.getKey(), type, count);
+				SelectionRow row = new SelectionRow(bestEntry.getKey(), type, count, selection);
 				float rowTop = top - rowIndex * rowHeight;
 				panel.addChild(row, .1f, rowTop - rowHeight, .9f, rowTop);
 				rowIndex++;

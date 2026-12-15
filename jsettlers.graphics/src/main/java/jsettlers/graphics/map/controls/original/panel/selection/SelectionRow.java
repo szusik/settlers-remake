@@ -14,15 +14,24 @@
  *******************************************************************************/
 package jsettlers.graphics.map.controls.original.panel.selection;
 
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+
 import go.graphics.GLDrawContext;
 import go.graphics.text.EFontSize;
 import go.graphics.text.TextDrawer;
 import jsettlers.common.Color;
+import jsettlers.common.action.Action;
+import jsettlers.common.action.SelectMovablesAction;
 import jsettlers.common.material.EMaterialType;
 import jsettlers.common.movable.EMovableAction;
 import jsettlers.common.movable.EDirection;
 import jsettlers.common.movable.EMovableType;
+import jsettlers.common.movable.IGraphicsMovable;
 import jsettlers.common.player.IPlayer;
+import jsettlers.common.selectable.ISelectable;
+import jsettlers.common.selectable.ISelectionSet;
 import jsettlers.graphics.image.Image;
 import jsettlers.graphics.localization.Labels;
 import jsettlers.graphics.map.MapDrawContext;
@@ -34,6 +43,7 @@ public class SelectionRow extends UIPanel {
 	private final EMovableType type;
 	private final IPlayer player;
 	private final int count;
+	private final ISelectionSet selection;
 
 	/**
 	 * Creates a new row in the selection view
@@ -44,11 +54,31 @@ public class SelectionRow extends UIPanel {
 	 *            The type of the movables
 	 * @param count
 	 *            How many of them are selected.
+	 * @param selection the units represented by the panel
 	 */
-	public SelectionRow(IPlayer player, EMovableType type, int count) {
+	public SelectionRow(IPlayer player, EMovableType type, int count, ISelectionSet selection) {
 		this.player = player;
 		this.type = type;
 		this.count = count;
+		this.selection = selection;
+	}
+
+	@Override
+	public Optional<Action> getAction(float relativeX, float relativeY) {
+		if (!type.isSoldier()) {
+			return Optional.empty();
+		}
+
+		Set<Integer> ids = new HashSet<>();
+		for (ISelectable unit : selection) {
+			if (unit instanceof IGraphicsMovable) {
+				IGraphicsMovable movable = (IGraphicsMovable) unit;
+				if (movable.getMovableType() == type) {
+					ids.add(movable.getID());
+				}
+			}
+		}
+		return ids.isEmpty() ? Optional.empty() : Optional.of(new SelectMovablesAction(ids));
 	}
 
 	@Override
