@@ -73,7 +73,8 @@ public class GOSwingEventConverter extends AbstractEventConverter
 	public GOSwingEventConverter(Component component, GOEventHandlerProvider provider) {
 		super(provider);
 		this.scaleFactor = () -> {
-			AffineTransform trans = component.getGraphicsConfiguration().getDefaultTransform();
+			GraphicsConfiguration config = component.getGraphicsConfiguration();
+			AffineTransform trans = config != null ? config.getDefaultTransform() : null;
 			return (trans != null) ? trans.getScaleX() : 1.0;
 		};
 
@@ -90,8 +91,8 @@ public class GOSwingEventConverter extends AbstractEventConverter
 	}
 
 	private UIPoint convertToLocal(MouseEvent e) {
-		return new UIPoint(e.getX() * scaleFactor.get(), (e.getComponent().getHeight() - e.getY()) * scaleFactor.get());
-
+		double scale = scaleFactor.get();
+		return new UIPoint(e.getX() * scale, (e.getComponent().getHeight() - e.getY()) * scale);
 	}
 
 	@Override
