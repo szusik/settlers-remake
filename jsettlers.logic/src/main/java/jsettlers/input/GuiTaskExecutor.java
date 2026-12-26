@@ -69,7 +69,7 @@ import jsettlers.logic.movable.interfaces.IBearerMovable;
 import jsettlers.logic.movable.interfaces.IFerryMovable;
 import jsettlers.logic.movable.interfaces.ILogicMovable;
 import jsettlers.logic.movable.interfaces.IMageMovable;
-import jsettlers.logic.movable.interfaces.IPioneerMovable;
+import jsettlers.logic.movable.specialist.SpecialistMovable;
 import jsettlers.network.client.task.packets.TaskPacket;
 import jsettlers.network.synchronic.timer.ITaskExecutor;
 
@@ -326,8 +326,8 @@ class GuiTaskExecutor implements ITaskExecutor {
 					}
 					break;
 				case BEARER:
-					if(movable instanceof IPioneerMovable) {
-						((IPioneerMovable)movable).convertToBearer();
+					if(movable instanceof SpecialistMovable) {
+						((SpecialistMovable)movable).convertToBearer();
 					}
 					break;
 				default:

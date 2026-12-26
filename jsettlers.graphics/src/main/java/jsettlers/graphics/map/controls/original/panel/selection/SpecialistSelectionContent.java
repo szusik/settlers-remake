@@ -50,12 +50,9 @@ public class SpecialistSelectionContent extends AbstractSelectionContent {
 		panel.addChild(stop, .1f, .1f, .5f, .2f);
 		panel.addChild(work, .5f, .1f, .9f, .2f);
 
-		if (selection.getMovableCount(EMovableType.PIONEER, null) > 0) {
-			UIPanel convert = new LabeledButton(Labels.getString("convert_all_to_BEARER"),
-					new ConvertAction(EMovableType.BEARER,
-							Short.MAX_VALUE));
-			panel.addChild(convert, .1f, .2f, .9f, .3f);
-		}
+		UIPanel convert = new LabeledButton(Labels.getString("convert_all_to_BEARER"),
+				new ConvertAction(EMovableType.BEARER, Short.MAX_VALUE));
+		panel.addChild(convert, .1f, .2f, .9f, .3f);
 	}
 
 	@Override

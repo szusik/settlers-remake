@@ -9,7 +9,6 @@ import jsettlers.common.movable.EMovableAction;
 import jsettlers.common.movable.EMovableType;
 import jsettlers.common.position.ShortPoint2D;
 import jsettlers.logic.movable.MovableManager;
-import jsettlers.logic.movable.other.AttackableHumanMovable;
 import jsettlers.logic.movable.Movable;
 import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
 import jsettlers.logic.movable.interfaces.IPioneerMovable;
@@ -17,7 +16,7 @@ import jsettlers.logic.player.Player;
 
 import static jsettlers.algorithms.simplebehaviortree.BehaviorTreeHelper.*;
 
-public class PioneerMovable extends AttackableHumanMovable implements IPioneerMovable {
+public class PioneerMovable extends SpecialistMovable implements IPioneerMovable {
 
 	private static final long serialVersionUID = 1L;
 
@@ -80,15 +79,6 @@ public class PioneerMovable extends AttackableHumanMovable implements IPioneerMo
 				),
 				doingNothingGuard()
 		);
-	}
-
-	@Override
-	public boolean convertToBearer() {
-		if(!player.equals(grid.getPlayerAt(position))) return false;
-
-		createMovable(EMovableType.BEARER, player, position, grid, this);
-
-		return true;
 	}
 
 	protected static Node<PioneerMovable> findWorkablePosition() {

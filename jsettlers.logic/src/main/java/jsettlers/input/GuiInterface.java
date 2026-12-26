@@ -530,7 +530,7 @@ public class GuiInterface implements IMapInterfaceListener, ITaskExecutorGuiInte
 				for (final ISelectable curr : currentSelection) {
 					if (curr instanceof IGraphicsMovable) {
 						final EMovableType currType = ((IGraphicsMovable) curr).getMovableType();
-						if (currType == EMovableType.PIONEER) {
+						if (currType.getSelectionType() == ESelectionType.SPECIALISTS) {
 							convertables.add(curr);
 							if (convertables.size() >= action.getAmount()) {
 								break;
