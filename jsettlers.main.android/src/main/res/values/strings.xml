@@ -192,4 +192,7 @@
 	<string name="menu_multi_player_stop_server">Stop server</string>
 	<string name="settings_play_all_music">play all music</string>
 	<string name="settings_status_overlay">display status overlay</string>
+	<string name="additional_maps">Additional maps folder</string>
+	<string name="clear_maps_folder">Clear</string>
+	<string name="maps_folder_error">Cannot access this folder. Choose another folder.</string>
 </resources>

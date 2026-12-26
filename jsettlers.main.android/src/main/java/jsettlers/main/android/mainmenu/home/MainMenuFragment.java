@@ -24,6 +24,14 @@ import org.androidannotations.annotations.OptionsMenu;
 import org.androidannotations.annotations.ViewById;
 
 import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.preference.PreferenceManager;
+import android.provider.DocumentsContract;
+import android.widget.Toast;
 import android.arch.lifecycle.ViewModelProviders;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -40,6 +48,8 @@ import android.view.ViewGroup;
 import android.widget.Button;
 
 import jsettlers.main.android.R;
+import jsettlers.main.android.core.resources.AndroidDocumentMapLister;
+import jsettlers.main.android.core.resources.scanner.AndroidResourcesLoader;
 import jsettlers.main.android.core.ui.FragmentUtil;
 import jsettlers.main.android.mainmenu.navigation.MainMenuNavigator;
 import jsettlers.main.android.mainmenu.settings.SettingsActivity_;
@@ -48,6 +58,7 @@ import jsettlers.main.android.mainmenu.settings.SettingsActivity_;
 @OptionsMenu(R.menu.fragment_mainmenu)
 public class MainMenuFragment extends Fragment {
 	private static final int REQUEST_CODE_PERMISSION_STORAGE = 10;
+	private static final int REQUEST_MAPS_FOLDER = 11;
 
 	private MainMenuViewModel viewModel;
 	private MainMenuNavigator mainMenuNavigator;
@@ -77,6 +88,61 @@ public class MainMenuFragment extends Fragment {
 		homeAdapter = new HomeAdapter(LayoutInflater.from(getActivity()), this, mainMenuNavigator);
 		homeAdapter.setHasStableIds(true);
 		recyclerView.setAdapter(homeAdapter);
+		if (Build.VERSION.SDK_INT >= 21) {
+			View root = (View) recyclerView.getParent();
+			root.findViewById(R.id.maps_folder_controls).setVisibility(View.VISIBLE);
+			root.findViewById(R.id.maps_folder).setOnClickListener(v -> {
+				try {
+					startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+							.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), REQUEST_MAPS_FOLDER);
+				} catch (ActivityNotFoundException e) {
+					Toast.makeText(getActivity(), R.string.maps_folder_error, Toast.LENGTH_LONG).show();
+				}
+			});
+			root.findViewById(R.id.clear_maps_folder).setOnClickListener(v -> changeMapsFolder(null));
+			showMapsFolder(root, AndroidDocumentMapLister.getFolder(getActivity()));
+		}
+	}
+
+	private void showMapsFolder(View root, Uri folder) {
+		Button button = root.findViewById(R.id.maps_folder);
+		String label = getString(R.string.additional_maps);
+		button.setText(folder == null ? label : label + "\n" + DocumentsContract.getTreeDocumentId(folder));
+		root.findViewById(R.id.clear_maps_folder).setVisibility(folder == null ? View.GONE : View.VISIBLE);
+	}
+
+	@Override
+	public void onActivityResult(int requestCode, int resultCode, Intent data) {
+		super.onActivityResult(requestCode, resultCode, data);
+		if (requestCode == REQUEST_MAPS_FOLDER && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+			changeMapsFolder(data.getData());
+		}
+	}
+
+	private void changeMapsFolder(Uri folder) {
+		Activity activity = getActivity();
+		Uri old = AndroidDocumentMapLister.getFolder(activity);
+		if (folder != null) {
+			try {
+				activity.getContentResolver().takePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+			} catch (SecurityException e) {
+				Toast.makeText(activity, R.string.maps_folder_error, Toast.LENGTH_LONG).show();
+				return;
+			}
+		}
+		PreferenceManager.getDefaultSharedPreferences(activity).edit()
+				.putString(AndroidDocumentMapLister.FOLDER_KEY, folder == null ? null : folder.toString()).apply();
+		if (old != null && !old.equals(folder)) {
+			try {
+				activity.getContentResolver().releasePersistableUriPermission(old, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+			} catch (SecurityException ignored) {
+				// The provider may already have revoked access.
+			}
+		}
+		new AndroidResourcesLoader(activity.getApplicationContext()).setup();
+		if (getView() != null) {
+			showMapsFolder(getView(), folder);
+		}
 	}
 
 	@Override

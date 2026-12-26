@@ -16,19 +16,27 @@ package jsettlers.main.android.core.resources;
 
 import java.io.File;
 
-import android.content.res.AssetManager;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Build;
 
 import jsettlers.logic.map.loading.list.DirectoryMapLister;
 import jsettlers.logic.map.loading.list.MapList.DefaultMapListFactory;
 
 public class AndroidMapListFactory extends DefaultMapListFactory {
 
-	public AndroidMapListFactory(AssetManager manager, File originalMapsDirectory, File writeableDir) {
+	public AndroidMapListFactory(Context context, File originalMapsDirectory, File writeableDir) {
 		super();
 		if(originalMapsDirectory != null) {
 			directories.add(new DirectoryMapLister(originalMapsDirectory, false));
 		}
-		directories.add(new AndroidAssetsMapLister(manager, ""));
+		directories.add(new AndroidAssetsMapLister(context.getAssets(), ""));
 		addResourcesDirectory(writeableDir);
+		if (Build.VERSION.SDK_INT >= 21) {
+			Uri folder = AndroidDocumentMapLister.getFolder(context);
+			if (folder != null) {
+				directories.add(new AndroidDocumentMapLister(context, folder));
+			}
+		}
 	}
 }

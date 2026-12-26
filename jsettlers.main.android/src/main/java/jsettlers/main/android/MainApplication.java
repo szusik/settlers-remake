@@ -50,7 +50,6 @@ public class MainApplication extends MultiDexApplication implements GameStarter,
 		Constants.BUILDING_PLACEMENT_MAX_SEARCH_RADIUS = 10;
 	}
 
-	private MapList mapList;
 	private IMultiplayerConnector multiplayerConnector;
 	private IJoinPhaseMultiplayerGameConnector joinPhaseMultiplayerGameConnector;
 	private IStartingGame startingGame;
@@ -70,10 +69,7 @@ public class MainApplication extends MultiDexApplication implements GameStarter,
 	 */
 	@Override
 	public MapList getMapList() {
-		if (mapList == null) {
-			mapList = MapList.getDefaultList();
-		}
-		return mapList;
+		return MapList.getDefaultList();
 	}
 
 	private GameServerThread serverHandle = null;
@@ -189,7 +185,6 @@ public class MainApplication extends MultiDexApplication implements GameStarter,
 			startingGame = null;
 			joiningGame = null;
 			joinPhaseMultiplayerGameConnector = null;
-			mapList = null; // Nulling this means that any new saved games will be available next time mapList is set
 
 			closeMultiPlayerConnector();
 		}
