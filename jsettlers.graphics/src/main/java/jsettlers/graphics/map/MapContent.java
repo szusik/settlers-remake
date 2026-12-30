@@ -1182,6 +1182,9 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 		if (printMsg) {
 			switch (message.getType()) {
 			case ATTACKED:
+				if (textDrawPosition == ETextDrawPosition.DESKTOP) {
+					controls.addWarMessage(message);
+				}
 				soundmanager.playSound(NOTIFY_ATTACKED_SOUND_ID, 1);
 				break;
 

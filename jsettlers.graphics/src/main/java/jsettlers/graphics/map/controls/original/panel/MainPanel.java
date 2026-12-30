@@ -45,6 +45,7 @@ import jsettlers.graphics.map.controls.original.panel.content.ESecondaryTabType;
 import jsettlers.graphics.map.controls.original.panel.content.MessageContent;
 import jsettlers.graphics.map.controls.original.panel.content.buildqueue.BuildQueueContent;
 import jsettlers.graphics.map.controls.original.panel.content.notifications.BuildingNotificationsContent;
+import jsettlers.graphics.map.controls.original.panel.content.notifications.WarNotificationsContent;
 import jsettlers.graphics.map.controls.original.panel.selection.BuildingSelectionContent;
 import jsettlers.graphics.ui.Button;
 import jsettlers.graphics.ui.CountArrows;
@@ -149,13 +150,13 @@ public class MainPanel extends UIPanel {
 	private final BuildingNotificationsContent buildingNotifications = new BuildingNotificationsContent();
 	private final BuildQueueContent buildQueue = new BuildQueueContent();
 
-	private final Button btnScroll = new LowerTabButton(buildingNotifications, 111, 99, Labels.getString("building_notifications_title"), buildingNotifications::hasUnread);
-	private final Button btnSwords = new TabButton(ContentType.EMPTY, BUTTONS_FILE, 114, 102, "");
-	private final Button btnSignPost = new LowerTabButton(buildQueue, 117, 105, Labels.getString("build_queue"), () -> false);
+	private final Button btnScroll = new LowerTabButton(buildingNotifications, 117, 105, Labels.getString("building_notifications_title"), buildingNotifications::hasUnread);
+	private final WarNotificationsContent warNotifications;
+	private final Button btnSwords;
+	private final Button btnSignPost = new LowerTabButton(buildQueue, 111, 99, Labels.getString("build_queue"), () -> false);
 	private final Button btnPots = new TabButton(ContentType.EMPTY, BUTTONS_FILE, 120, 108, "");
 
 	{
-		btnSwords.setActive(true);
 		btnPots.setActive(true);
 	}
 
@@ -202,6 +203,8 @@ public class MainPanel extends UIPanel {
 
 	public MainPanel(MapContent parentMapContent, IStartedGame game) {
 		this.parentMapContent = parentMapContent;
+		warNotifications = new WarNotificationsContent(position -> parentMapContent.scrollTo(position, true));
+		btnSwords = new LowerTabButton(warNotifications, 114, 102, Labels.getString("war_notifications_title"), warNotifications::hasUnread);
 		this.game = game;
 		ContentType.setPlayer(game.getInGamePlayer());
 		buildQueue.setPlayer(game.getInGamePlayer());
@@ -458,6 +461,10 @@ public class MainPanel extends UIPanel {
 	 */
 	public void addBuildingNotification(IMessage message) {
 		buildingNotifications.add(message);
+	}
+
+	public void addWarNotification(IMessage message) {
+		warNotifications.add(message);
 	}
 
 	private void goBack() {

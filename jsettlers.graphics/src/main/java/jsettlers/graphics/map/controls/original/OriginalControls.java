@@ -494,6 +494,11 @@ public class OriginalControls implements IControls {
 	}
 
 	@Override
+	public void addWarMessage(IMessage message) {
+		mainPanel.addWarNotification(message);
+	}
+
+	@Override
 	public boolean takeBuildingMessage(IMessage message) {
 		mainPanel.addBuildingNotification(message);
 		return true;

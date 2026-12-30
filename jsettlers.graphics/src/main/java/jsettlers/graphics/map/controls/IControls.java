@@ -121,6 +121,9 @@ public interface IControls extends IMapInterfaceListener {
 		return false;
 	}
 
+	default void addWarMessage(IMessage message) {
+	}
+
 	/**
 	 * Handles a draw event. The event may be fired even if it is outside the interface.
 	 *
