@@ -19,6 +19,7 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -415,6 +416,10 @@ public class MultiplayerGame {
 			@Override
 			public void setCivilisation(byte slot, ECivilisation civilisation) {
 				if (getSavedPlayerSettings() == null) { // the nations of a saved game can't change
+					// Resolve the lobby's Random choice once so all clients receive the same civilisation.
+					if (civilisation == null) {
+						civilisation = ECivilisation.VALUES[ThreadLocalRandom.current().nextInt(ECivilisation.VALUES.length)];
+					}
 					networkClient.setCivilisation(slot, (byte) civilisation.ordinal);
 				}
 			}
