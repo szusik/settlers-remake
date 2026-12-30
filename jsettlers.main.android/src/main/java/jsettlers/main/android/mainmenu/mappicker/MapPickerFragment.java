@@ -42,9 +42,9 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.Disposable;
 import io.reactivex.observers.DisposableSingleObserver;
 import io.reactivex.schedulers.Schedulers;
-import jsettlers.common.menu.IMapDefinition;
 import jsettlers.graphics.localization.Labels;
 import jsettlers.logic.map.loading.MapLoader;
+import jsettlers.logic.map.loading.newmap.MapFileHeader;
 import jsettlers.main.android.R;
 import jsettlers.main.android.core.resources.PreviewImageConverter;
 import jsettlers.main.android.core.ui.FragmentUtil;
@@ -166,8 +166,7 @@ public abstract class MapPickerFragment extends Fragment {
 
 		@Override
 		public void onBindViewHolder(MapHolder holder, int position) {
-			IMapDefinition map = maps[position];
-			holder.bind(map);
+			holder.bind(maps[position]);
 		}
 
 		void setItems(MapLoader[] maps) {
@@ -177,6 +176,7 @@ public abstract class MapPickerFragment extends Fragment {
 
 		class MapHolder extends RecyclerView.ViewHolder {
 			final TextView nameTextView;
+			final TextView sizeTextView;
 			final TextView dateTextView;
 			final TextView playerCountTextView;
 			final ImageView mapPreviewImageView;
@@ -187,6 +187,7 @@ public abstract class MapPickerFragment extends Fragment {
 			public MapHolder(View itemView) {
 				super(itemView);
 				nameTextView = itemView.findViewById(R.id.text_view_name);
+				sizeTextView = itemView.findViewById(R.id.text_view_map_size);
 				dateTextView = itemView.findViewById(R.id.text_view_date);
 				playerCountTextView = itemView.findViewById(R.id.text_view_player_count);
 				mapPreviewImageView = itemView.findViewById(R.id.image_view_map_preview);
@@ -198,9 +199,14 @@ public abstract class MapPickerFragment extends Fragment {
 				}
 			}
 
-			public void bind(IMapDefinition mapDefinition) {
+			public void bind(MapLoader mapDefinition) {
 				mapPreviewImageView.setImageDrawable(null);
 				nameTextView.setText(mapDefinition.getDisplayName());
+				MapFileHeader header = mapDefinition.getFileHeader();
+				sizeTextView.setVisibility(header == null ? View.GONE : View.VISIBLE);
+				if (header != null) {
+					sizeTextView.setText(header.getWidth() + " × " + header.getHeight());
+				}
 				playerCountTextView.setText(mapDefinition.getMinPlayers() + "-" + mapDefinition.getMaxPlayers());
 
 				if (showMapDates()) {

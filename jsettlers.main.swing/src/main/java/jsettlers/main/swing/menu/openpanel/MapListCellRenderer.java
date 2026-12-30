@@ -217,7 +217,9 @@ public class MapListCellRenderer implements ListCellRenderer<MapLoader> {
 		}
 
 		mapIdLabel.setText(date + " / " + value.getMapId());
-		playerCountLabel.setText("Player: " + value.getMinPlayers() + " - " + value.getMaxPlayers());
+		MapFileHeader header = value.getFileHeader();
+		String size = header == null ? "" : "   " + header.getWidth() + " × " + header.getHeight();
+		playerCountLabel.setText("Player: " + value.getMinPlayers() + " - " + value.getMaxPlayers() + size);
 
 		if (value.getDescription() != null && !value.getDescription().isEmpty()) {
 			descriptionLabel.setText(value.getDescription());
