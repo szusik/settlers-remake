@@ -179,6 +179,7 @@ public final class NetworkConstants {
 		CHANGE_PLAYER_TYPE,
 		CHANGE_POSITION,
 		CHANGE_PLAYER_COUNT,
+		MAP_TRANSFER,
 		;
 
 		private static final ENetworkKey[] values = ENetworkKey.values();

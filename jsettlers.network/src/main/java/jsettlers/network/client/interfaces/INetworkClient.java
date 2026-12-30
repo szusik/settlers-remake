@@ -14,6 +14,7 @@
  *******************************************************************************/
 package jsettlers.network.client.interfaces;
 
+import jsettlers.network.client.MapTransferService;
 import jsettlers.network.client.receiver.IPacketReceiver;
 import jsettlers.network.common.packets.ArrayOfMatchInfosPacket;
 import jsettlers.network.common.packets.ChatMessagePacket;
@@ -32,6 +33,8 @@ import jsettlers.network.server.match.EPlayerState;
  * 
  */
 public interface INetworkClient {
+
+	MapTransferService getMapTransfers();
 
 	/**
 	 * Tries to authenticate the user at the server and registers the given {@link IPacketReceiver} to receive the list of joinable matches. The

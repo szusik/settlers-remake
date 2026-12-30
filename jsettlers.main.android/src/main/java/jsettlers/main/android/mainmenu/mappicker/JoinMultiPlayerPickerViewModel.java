@@ -3,6 +3,8 @@ package jsettlers.main.android.mainmenu.mappicker;
 import java.util.List;
 
 import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
 import android.arch.lifecycle.LiveData;
 import android.arch.lifecycle.MutableLiveData;
 import android.arch.lifecycle.Transformations;
@@ -15,6 +17,8 @@ import jsettlers.common.menu.IJoinableGame;
 import jsettlers.common.menu.IJoiningGame;
 import jsettlers.common.menu.IJoiningGameListener;
 import jsettlers.common.menu.IMapDefinition;
+import jsettlers.common.menu.IMultiplayerConnector;
+import jsettlers.common.menu.IMultiplayerConnector.MapDownloadResult;
 import jsettlers.common.utils.collections.ChangingList;
 import jsettlers.common.utils.collections.IChangingListListener;
 import jsettlers.graphics.localization.Labels;
@@ -35,6 +39,9 @@ public class JoinMultiPlayerPickerViewModel extends ViewModel implements IJoinin
 	private final MutableLiveData<JoiningViewState> joiningState = new MutableLiveData<>();
 	private final LiveData<Boolean> showNoGamesMessage;
 
+	private final SingleLiveEvent<MapDownloadResult> downloadError = new SingleLiveEvent<>();
+	private final MutableLiveData<Integer> downloadProgress = new MutableLiveData<>();
+	private Thread download;
 	private IJoiningGame joiningGame;
 	private IMapDefinition mapDefinition;
 
@@ -48,6 +55,7 @@ public class JoinMultiPlayerPickerViewModel extends ViewModel implements IJoinin
 	@Override
 	protected void onCleared() {
 		super.onCleared();
+		cancelDownload();
 		if (joiningGame != null) {
 			joiningGame.setListener(null);
 		}
@@ -78,14 +86,60 @@ public class JoinMultiPlayerPickerViewModel extends ViewModel implements IJoinin
 		mapSelectedEvent.postValue(mapDefinition.getMapId());
 	}
 
+	LiveData<Integer> getDownloadProgress() {
+		return downloadProgress;
+	}
+
+	LiveData<MapDownloadResult> getDownloadError() {
+		return downloadError;
+	}
+
+	void cancelDownload() {
+		if (download != null) {
+			download.interrupt();
+			download = null;
+			downloadProgress.setValue(null);
+		}
+	}
+
+	void downloadMap(String matchId, String mapId) {
+		if (download != null || joiningGame != null) return;
+		for (IJoinableGame game : changingJoinableGames.getItems()) {
+			if (game.getId().equals(matchId) && game.getMapId().equals(mapId)) {
+				IMultiplayerConnector server = gameStarter.getMultiPlayerConnector();
+				Handler ui = new Handler(Looper.getMainLooper());
+				downloadProgress.setValue(0);
+				download = new Thread(() -> {
+					Thread worker = Thread.currentThread();
+					MapDownloadResult result = server.downloadMap(game, percent -> ui.post(() -> {
+						if (download == worker) downloadProgress.setValue(percent);
+					}));
+					ui.post(() -> {
+						if (download != worker) return;
+						download = null;
+						downloadProgress.setValue(null);
+						if (result == MapDownloadResult.SUCCESS) joinableGameSelected(game);
+						else downloadError.setValue(result);
+					});
+				}, "Map download");
+				download.start();
+				return;
+			}
+		}
+		downloadError.setValue(MapDownloadResult.UNAVAILABLE);
+	}
+
 	public void joinableGameSelected(IJoinableGame joinableGame) {
-		abort();
+		if (download != null || joiningGame != null) return;
 		mapDefinition = joinableGame.getMap();
+		if (mapDefinition == null) {
+			downloadError.setValue(MapDownloadResult.UNAVAILABLE);
+			return;
+		}
 
 		joiningGame = gameStarter.getMultiPlayerConnector().joinMultiplayerGame(joinableGame);
-		joiningGame.setListener(this);
-
 		gameStarter.setJoiningGame(joiningGame);
+		joiningGame.setListener(this);
 	}
 
 	public LiveData<IJoinableGame[]> getJoinableGames() {
@@ -138,9 +192,7 @@ public class JoinMultiPlayerPickerViewModel extends ViewModel implements IJoinin
 		}
 
 		private IJoinableGame[] sortedMaps(List<? extends IJoinableGame> items) {
-			return items.stream()
-					.filter(game -> game.getMap() != null) // the save of a loaded match or the map is missing on this device
-					.toArray(IJoinableGame[]::new);
+			return items.toArray(new IJoinableGame[0]);
 		}
 	}
 

@@ -69,6 +69,7 @@ public class MapList implements IMapListerCallable {
 
 	private final ArrayList<IMapLister> mapDirectories;
 	private final IMapLister saveDirectory;
+	private final File mapsDirectory;
 
 	private final ChangingList<MapLoader> freshMaps = new ChangingList<>();
 	private final ChangingList<RemakeMapLoader> savedMaps = new ChangingList<>();
@@ -77,8 +78,17 @@ public class MapList implements IMapListerCallable {
 	private boolean fileListLoaded = false;
 
 	public MapList(Collection<IMapLister> mapDirectories, IMapLister saveDirectory) {
+		this(mapDirectories, saveDirectory, null);
+	}
+
+	private MapList(Collection<IMapLister> mapDirectories, IMapLister saveDirectory, File mapsDirectory) {
 		this.mapDirectories = new ArrayList<>(mapDirectories);
 		this.saveDirectory = saveDirectory;
+		this.mapsDirectory = mapsDirectory;
+	}
+
+	public File getMapsDirectory() {
+		return mapsDirectory;
 	}
 
 	private void loadFileList() {
@@ -166,7 +176,7 @@ public class MapList implements IMapListerCallable {
 
 	}
 
-	private MapLoader getMapByIdNoDownload(String id) {
+	public synchronized MapLoader getMapByIdNoDownload(String id) {
 		ArrayList<MapLoader> maps = new ArrayList<>();
 		maps.addAll(getFreshMaps().getItems());
 		maps.addAll(getSavedMaps().getItems());
@@ -292,6 +302,7 @@ public class MapList implements IMapListerCallable {
 	public static class DefaultMapListFactory implements IMapListFactory {
 		protected ArrayList<IMapLister> directories = new ArrayList<>();
 		protected IMapLister saveDirectory = null;
+		private File mapsDirectory;
 
 		public void addMapDirectory(String directory, boolean create) {
 			directories.add(new DirectoryMapLister(new File(directory), create));
@@ -305,14 +316,15 @@ public class MapList implements IMapListerCallable {
 		@Override
 		public MapList getMapList() {
 			IMapLister save = getSave();
-			if (saveDirectory == null) {
+			if (save == null) {
 				throw new RuntimeException("Savegame directory not set.");
 			}
-			return new MapList(getMapListers(), saveDirectory);
+			return new MapList(getMapListers(), save, mapsDirectory);
 		}
 
 		public void addResourcesDirectory(File resources) {
-			addMapDirectory(new DirectoryMapLister(new File(resources, "maps"), true));
+			mapsDirectory = new File(resources, "maps");
+			addMapDirectory(new DirectoryMapLister(mapsDirectory, true));
 			saveDirectory = new DirectoryMapLister(new File(resources, "save"), true);
 			addMapDirectory(saveDirectory);
 		}

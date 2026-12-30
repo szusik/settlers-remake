@@ -216,10 +216,10 @@ public class MapListCellRenderer implements ListCellRenderer<MapLoader> {
 			date = df.format(value.getCreationDate());
 		}
 
-		mapIdLabel.setText(date + " / " + value.getMapId());
 		MapFileHeader header = value.getFileHeader();
+		mapIdLabel.setText(header == null ? value.getMapId() : date + " / " + value.getMapId());
 		String size = header == null ? "" : "   " + header.getWidth() + " × " + header.getHeight();
-		playerCountLabel.setText("Player: " + value.getMinPlayers() + " - " + value.getMaxPlayers() + size);
+		playerCountLabel.setText(header == null ? "" : "Player: " + value.getMinPlayers() + " - " + value.getMaxPlayers() + size);
 
 		if (value.getDescription() != null && !value.getDescription().isEmpty()) {
 			descriptionLabel.setText(value.getDescription());
@@ -227,7 +227,7 @@ public class MapListCellRenderer implements ListCellRenderer<MapLoader> {
 			descriptionLabel.setText("<no description>");
 		}
 
-		Icon previewIcon = getPreviewIcon(value);
+		Icon previewIcon = header == null ? null : getPreviewIcon(value);
 		if (previewIcon == null) {
 			previewIcon = EMPTY_ICON;
 		}

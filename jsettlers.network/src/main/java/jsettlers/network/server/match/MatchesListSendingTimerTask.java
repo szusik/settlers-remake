@@ -59,7 +59,9 @@ public class MatchesListSendingTimerTask extends TimerTask {
 			i++;
 		}
 
-		return new ArrayOfMatchInfosPacket(matchInfoPackets);
+		ArrayOfMatchInfosPacket packet = new ArrayOfMatchInfosPacket(matchInfoPackets);
+		packet.enableMapTransfers();
+		return packet;
 	}
 
 	public void sendMatchesTo(Player player) {

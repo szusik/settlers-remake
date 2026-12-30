@@ -40,6 +40,7 @@ import jsettlers.network.common.packets.ChatMessagePacket;
 import jsettlers.network.common.packets.IdPacket;
 import jsettlers.network.common.packets.IntegerMessagePacket;
 import jsettlers.network.common.packets.MapInfoPacket;
+import jsettlers.network.common.packets.MapTransferPacket;
 import jsettlers.network.common.packets.MatchInfoPacket;
 import jsettlers.network.common.packets.MatchInfoUpdatePacket;
 import jsettlers.network.common.packets.MatchStartPacket;
@@ -64,6 +65,12 @@ import jsettlers.network.synchronic.timer.NetworkTimer;
 public class NetworkClient implements ITaskScheduler, INetworkConnector, INetworkClient, INetworkStatus {
 
 	private final AsyncChannel channel;
+	private final MapTransferService transfers;
+
+	@Override
+	public MapTransferService getMapTransfers() {
+		return transfers;
+	}
 	private final Timer timer;
 	private final INetworkClientClock clock;
 
@@ -94,6 +101,11 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 
 	NetworkClient(AsyncChannel channel, final IChannelClosedListener channelClosedListener, INetworkClientClock gameClock) {
 		this.channel = channel;
+		transfers = new MapTransferService(packet -> channel.sendPacketAsync(ENetworkKey.MAP_TRANSFER, packet));
+		channel.registerListener(generateDefaultListener(ENetworkKey.MAP_TRANSFER, MapTransferPacket.class, packet -> {
+			MatchInfoPacket match = matchInfo;
+			transfers.receive(packet, state == EPlayerState.IN_MATCH && match != null ? match.getId() : null);
+		}));
 		channel.setChannelClosedListener(() -> {
 			System.out.println("NetworkClient: channel closed. state: " + state + " closeRequested: " + closeRequested);
 			if (state == EPlayerState.IN_RUNNING_MATCH && !closeRequested) {
@@ -142,7 +154,9 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 			IPacketReceiver<MatchInfoUpdatePacket> matchInfoUpdatedListener, IPacketReceiver<ChatMessagePacket> chatMessageReceiver) throws IllegalStateException {
 		EPlayerState.assertState(state, EPlayerState.LOGGED_IN);
 		registerMatchStartListeners(matchStartedListener, matchInfoUpdatedListener, chatMessageReceiver);
-		channel.sendPacketAsync(NetworkConstants.ENetworkKey.REQUEST_OPEN_NEW_MATCH, new OpenNewMatchPacket(matchName, maxPlayers, mapInfo, randomSeed));
+		OpenNewMatchPacket open = new OpenNewMatchPacket(matchName, maxPlayers, mapInfo, randomSeed);
+		if (transfers.offers(mapInfo.getId())) open.offerMap();
+		channel.sendPacketAsync(NetworkConstants.ENetworkKey.REQUEST_OPEN_NEW_MATCH, open);
 	}
 
 	@Override
@@ -248,6 +262,7 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 	@Override
 	public void close() {
 		closeRequested = true;
+		transfers.clearOffer();
 		state = EPlayerState.DISCONNECTED;
 		timer.cancel();
 		channel.close();
@@ -330,6 +345,7 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 		if (playerInfo.getId().equals(matchInfoUpdate.getUpdatedPlayer().getId())) { // if this client left the game
 			state = EPlayerState.LOGGED_IN;
 			this.matchInfo = null;
+			transfers.clearOffer();
 
 			channel.removeListener(NetworkConstants.ENetworkKey.MATCH_INFO_UPDATE);
 			channel.removeListener(NetworkConstants.ENetworkKey.CHAT_MESSAGE);
@@ -340,6 +356,7 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 
 	void matchStartedEvent() {
 		this.state = EPlayerState.IN_RUNNING_MATCH;
+		transfers.clearOffer();
 		channel.removeListener(NetworkConstants.ENetworkKey.MATCH_STARTED);
 
 		startTimeSynchronization(clock);

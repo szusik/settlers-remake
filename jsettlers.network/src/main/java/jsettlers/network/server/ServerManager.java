@@ -31,6 +31,7 @@ import jsettlers.network.server.listeners.ChangePositionPacketListener;
 import jsettlers.network.server.listeners.ChangeTeamPacketListener;
 import jsettlers.network.server.listeners.ChatMessageForwardingListener;
 import jsettlers.network.server.listeners.IdentifyUserListener;
+import jsettlers.network.server.listeners.MapTransferListener;
 import jsettlers.network.server.listeners.ReadyStatePacketListener;
 import jsettlers.network.server.listeners.ServerChannelClosedListener;
 import jsettlers.network.server.listeners.StartFinishedSignalListener;
@@ -53,12 +54,14 @@ import jsettlers.network.server.match.Player;
 public class ServerManager implements IServerManager {
 
 	private final IDBFacade database;
+	private final MapTransferListener.Relay transfers;
 	private final Timer sendMatchesListTimer = new Timer("SendMatchesListTimer", true);
 	private final Timer matchesTaskDistributionTimer = new Timer("MatchesTaskDistributionTimer", true);
 	private final MatchesListSendingTimerTask matchSendingTask;
 
 	public ServerManager(IDBFacade db) {
 		this.database = db;
+		transfers = new MapTransferListener.Relay(db);
 		matchSendingTask = new MatchesListSendingTimerTask(db);
 	}
 
@@ -84,6 +87,7 @@ public class ServerManager implements IServerManager {
 			channel.removeListener(NetworkConstants.ENetworkKey.IDENTIFY_USER);
 
 			channel.setChannelClosedListener(new ServerChannelClosedListener(this, player));
+			channel.registerListener(new MapTransferListener(player, transfers));
 			channel.registerListener(new OpenNewMatchListener(this, player));
 			channel.registerListener(new LeaveMatchListener(this, player));
 			channel.registerListener(new StartMatchListener(this, player));
@@ -106,6 +110,7 @@ public class ServerManager implements IServerManager {
 
 	@Override
 	public void channelClosed(Player player) {
+		transfers.disconnect(player);
 		if (player.isInMatch()) {
 			try {
 				player.leaveMatch();
@@ -119,7 +124,8 @@ public class ServerManager implements IServerManager {
 
 	@Override
 	public void createNewMatch(OpenNewMatchPacket matchInfo, Player player) {
-		Match match = new Match(matchInfo.getMatchName(), matchInfo.getMaxPlayers(), matchInfo.getMapInfo(), player, matchInfo.getRandomSeed());
+		Match match = new Match(matchInfo.getMatchName(), matchInfo.getMaxPlayers(), matchInfo.getMapInfo(), player,
+				matchInfo.getRandomSeed(), matchInfo.isMapOffered());
 		database.storeMatch(match);
 
 		joinMatch(match, player);

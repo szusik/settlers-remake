@@ -16,12 +16,14 @@ package jsettlers.main;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 import jsettlers.common.menu.IJoinableGame;
 import jsettlers.common.menu.IJoiningGame;
 import jsettlers.common.menu.IMultiplayerConnector;
 import jsettlers.common.menu.IOpenMultiplayerGameInfo;
 import jsettlers.common.utils.collections.ChangingList;
+import jsettlers.logic.map.loading.list.MapList;
 import jsettlers.main.datatypes.JoinableGame;
 import jsettlers.network.client.IClientConnection;
 import jsettlers.network.client.RemoteMapDirectory;
@@ -56,7 +58,7 @@ public class MultiplayerConnector implements IMultiplayerConnector, IClientConne
 		return packet -> {
 			List<IJoinableGame> openGames = new LinkedList<>();
 			for (MatchInfoPacket matchInfo : packet.getMatches()) {
-				openGames.add(new JoinableGame(matchInfo));
+				openGames.add(new JoinableGame(matchInfo, packet.supportsMapTransfers()));
 			}
 			joinableGames.setList(openGames);
 		};
@@ -65,6 +67,14 @@ public class MultiplayerConnector implements IMultiplayerConnector, IClientConne
 	@Override
 	public ChangingList<IJoinableGame> getJoinableMultiplayerGames() {
 		return joinableGames;
+	}
+
+	@Override
+	public MapDownloadResult downloadMap(IJoinableGame game, IntConsumer progress) {
+		if (!game.supportsMapTransfers()) return MapDownloadResult.OUTDATED;
+		INetworkClient client = networkClientFactory.getNetworkClientAsync();
+		if (client == null) return MapDownloadResult.FAILED;
+		return MapTransferManager.download(client.getMapTransfers()::request, game, MapList.getDefaultList(), progress);
 	}
 
 	@Override

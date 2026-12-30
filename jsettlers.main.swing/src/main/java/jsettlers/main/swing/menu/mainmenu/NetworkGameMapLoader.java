@@ -14,6 +14,7 @@
  *******************************************************************************/
 package jsettlers.main.swing.menu.mainmenu;
 
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -25,7 +26,7 @@ import jsettlers.logic.map.loading.EMapStartResources;
 import jsettlers.logic.map.loading.MapLoader;
 import jsettlers.logic.map.loading.list.IListedMap;
 import jsettlers.logic.map.loading.newmap.MapFileHeader;
-import jsettlers.logic.map.loading.list.MapList;
+import jsettlers.graphics.localization.Labels;
 import jsettlers.logic.player.PlayerSetting;
 
 /**
@@ -39,8 +40,13 @@ public class NetworkGameMapLoader extends MapLoader {
 
 	public NetworkGameMapLoader(IJoinableGame joinableGame) {
 		this.joinableGame = joinableGame;
-		this.mapLoader = MapList.getDefaultList().getMapById(joinableGame.getMap().getMapId());
+		this.mapLoader = (MapLoader) joinableGame.getMap();
 		this.gameName = joinableGame.getName();
+	}
+
+	private MapLoader requireMap() throws MapLoadException {
+		if (mapLoader == null) throw new MapLoadException(Labels.getString("map-transfer-missing"));
+		return mapLoader;
 	}
 
 	public IJoinableGame getJoinableGame() {
@@ -49,67 +55,73 @@ public class NetworkGameMapLoader extends MapLoader {
 
 	@Override
 	public MapFileHeader getFileHeader() {
-		return mapLoader.getFileHeader();
+		return mapLoader == null ? null : mapLoader.getFileHeader();
 	}
 
 	@Override
 	public IListedMap getListedMap() {
-		return mapLoader.getListedMap();
+		return mapLoader == null ? null : mapLoader.getListedMap();
 	}
 
 	@Override
 	public IMapData getMapData() throws MapLoadException {
-		return mapLoader.getMapData();
+		return requireMap().getMapData();
 	}
 
 	@Override
 	public MainGridWithUiSettings loadMainGrid(PlayerSetting[] playerSettings) throws MapLoadException {
-		return mapLoader.loadMainGrid(playerSettings);
+		return requireMap().loadMainGrid(playerSettings);
 	}
 
 	@Override
 	public MainGridWithUiSettings loadMainGrid(PlayerSetting[] playerSettings, EMapStartResources startResources)
 			throws MapLoadException {
-		return mapLoader.loadMainGrid(playerSettings, startResources);
+		return requireMap().loadMainGrid(playerSettings, startResources);
 	}
 
 	@Override
 	public String getMapName() {
-		return gameName + "(" + mapLoader.getMapName() + ")";
+		return gameName + " (" + joinableGame.getMapName() + ")";
 	}
 
 	@Override
 	public String getDescription() {
-		return mapLoader.getDescription();
+		return mapLoader == null ? Labels.getString("map-transfer-missing") : mapLoader.getDescription();
 	}
 
 	@Override
 	public short[] getImage() {
-		return mapLoader.getImage();
+		return mapLoader == null ? null : mapLoader.getImage();
 	}
 
 	@Override
 	public int getMinPlayers() {
-		return mapLoader.getMinPlayers();
+		return mapLoader == null ? 0 : mapLoader.getMinPlayers();
 	}
 
 	@Override
 	public int getMaxPlayers() {
-		return mapLoader.getMaxPlayers();
+		return mapLoader == null ? 0 : mapLoader.getMaxPlayers();
 	}
 
 	@Override
 	public List<ILoadableMapPlayer> getPlayers() {
-		return mapLoader.getPlayers();
+		return mapLoader == null ? Collections.emptyList() : mapLoader.getPlayers();
 	}
 
 	@Override
 	public Date getCreationDate() {
-		return mapLoader.getCreationDate();
+		return mapLoader == null ? null : mapLoader.getCreationDate();
 	}
 
 	@Override
 	public String getMapId() {
-		return mapLoader.getMapId();
+		return joinableGame.getMapId();
+	}
+
+	@Override
+	public int compareTo(MapLoader other) {
+		// Network entries can be sorted before a local header exists.
+		return getMapName().compareToIgnoreCase(other.getMapName());
 	}
 }

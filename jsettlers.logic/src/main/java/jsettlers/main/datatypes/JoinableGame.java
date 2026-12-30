@@ -27,14 +27,37 @@ import jsettlers.network.common.packets.MatchInfoPacket;
  */
 public class JoinableGame implements IJoinableGame {
 
-	private String id;
-	private String name;
-	private IMapDefinition map;
+	private final String id;
+	private final String name;
+	private final String mapId;
+	private final String mapName;
+	private final boolean transfers;
 
 	public JoinableGame(MatchInfoPacket matchInfo) {
-		this.id = matchInfo.getId();
-		this.name = matchInfo.getMatchName();
-		this.map = MapList.getDefaultList().getMapById(matchInfo.getMapInfo().getId());
+		this(matchInfo, false);
+	}
+
+	public JoinableGame(MatchInfoPacket matchInfo, boolean transfers) {
+		id = matchInfo.getId();
+		name = matchInfo.getMatchName();
+		mapId = matchInfo.getMapInfo().getId();
+		mapName = matchInfo.getMapInfo().getName();
+		this.transfers = transfers;
+	}
+
+	@Override
+	public String getMapId() {
+		return mapId;
+	}
+
+	@Override
+	public String getMapName() {
+		return mapName;
+	}
+
+	@Override
+	public boolean supportsMapTransfers() {
+		return transfers;
 	}
 
 	@Override
@@ -49,6 +72,6 @@ public class JoinableGame implements IJoinableGame {
 
 	@Override
 	public IMapDefinition getMap() {
-		return map;
+		return MapList.getDefaultList().getMapByIdNoDownload(mapId);
 	}
 }

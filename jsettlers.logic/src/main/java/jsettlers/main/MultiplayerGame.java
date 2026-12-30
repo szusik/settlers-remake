@@ -101,6 +101,7 @@ public class MultiplayerGame {
 			public void run() {
 				if (connectToServer()) {
 					IMapDefinition mapDefintion = gameInfo.getMapDefinition();
+					MapTransferManager.offer(networkClient.getMapTransfers(), mapDefintion);
 					MapInfoPacket mapInfo = new MapInfoPacket(mapDefintion.getMapId(), mapDefintion.getMapName(), "", "", mapDefintion.getMaxPlayers());
 
 					networkClient.openNewMatch(gameInfo.getMatchName(), gameInfo.getMaxPlayers(), mapInfo, 4711L, generateMatchStartedListener(),

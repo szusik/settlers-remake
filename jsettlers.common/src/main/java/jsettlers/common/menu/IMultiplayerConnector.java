@@ -14,6 +14,8 @@
  *******************************************************************************/
 package jsettlers.common.menu;
 
+import java.util.function.IntConsumer;
+
 import jsettlers.common.utils.collections.ChangingList;
 
 /**
@@ -67,4 +69,11 @@ public interface IMultiplayerConnector {
 	 * @return The uuid of this client
 	 */
 	String getPlayerUUID();
+
+	enum MapDownloadResult {
+		SUCCESS, OUTDATED, UNAVAILABLE, NO_SPACE, INVALID, TIMEOUT, FAILED
+	}
+
+	/** Blocking operation for a background worker. Progress is a percentage. */
+	MapDownloadResult downloadMap(IJoinableGame game, IntConsumer progress);
 }

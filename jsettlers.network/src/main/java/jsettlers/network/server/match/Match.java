@@ -54,13 +54,19 @@ public class Match {
 	private final String name;
 	private final long randomSeed;
 	private final Player host;
+	private final boolean mapOffered;
 
-	private EMatchState state = EMatchState.OPENED;
+	private volatile EMatchState state = EMatchState.OPENED;
 	private TaskCollectingListener taskCollectingListener;
 	private TaskSendingTimerTask taskSendingTimerTask;
 	private int currPlayers;
 
 	public Match(String name, int maxPlayers, MapInfoPacket map, Player host, long randomSeed) {
+		this(name, maxPlayers, map, host, randomSeed, false);
+	}
+
+	public Match(String name, int maxPlayers, MapInfoPacket map, Player host, long randomSeed, boolean mapOffered) {
+		this.mapOffered = mapOffered;
 		this.maxPlayers = maxPlayers;
 		currPlayers = maxPlayers;
 		this.slots = new Slot[maxPlayers];
@@ -76,6 +82,12 @@ public class Match {
 
 		for (int i = 0; i < maxPlayers; i++) {
 			slots[i] = new Slot(Byte.MAX_VALUE, (byte) i, Byte.MAX_VALUE, (byte) i);
+		}
+	}
+
+	public boolean canTransferMap() {
+		synchronized (players) {
+			return mapOffered && canJoin() && players.contains(host);
 		}
 	}
 

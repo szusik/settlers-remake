@@ -25,6 +25,7 @@ import javax.swing.SwingUtilities;
 
 import jsettlers.common.menu.EProgressState;
 import jsettlers.common.menu.IJoinPhaseMultiplayerGameConnector;
+import jsettlers.common.menu.IJoinableGame;
 import jsettlers.common.menu.IJoiningGame;
 import jsettlers.common.menu.IJoiningGameListener;
 import jsettlers.common.menu.IMultiplayerConnector;
@@ -88,7 +89,9 @@ public abstract class ServerConnectionPanel extends JPanel {
 						List<MapLoader> mapLoaders = networkGames.getItems().stream()
 								.map(NetworkGameMapLoader::new)
 								.collect(Collectors.toList());
-						SwingUtilities.invokeLater(() -> joinMatch.setMapLoaders(mapLoaders));
+						SwingUtilities.invokeLater(() -> {
+							if (joinMatch != null && connection == getConnection()) joinMatch.setMapLoaders(mapLoaders);
+						});
 					});
 
 			root.insertTab(Labels.getString("multiplayer-joinmatch-title"), null, joinMatch, null, i+1);
@@ -109,8 +112,29 @@ public abstract class ServerConnectionPanel extends JPanel {
 	}
 
 	private void joinMatch(MapLoader loader) {
-		NetworkGameMapLoader networkGameMapLoader = (NetworkGameMapLoader) loader;
-		IJoiningGame joiningGame = ((IMultiplayerConnector)getConnection()).joinMultiplayerGame(networkGameMapLoader.getJoinableGame());
+		if (!(loader instanceof NetworkGameMapLoader)) return;
+		IJoinableGame game = ((NetworkGameMapLoader) loader).getJoinableGame();
+		IClientConnection connection = getConnection();
+		if (!(connection instanceof IMultiplayerConnector)) return;
+		IMultiplayerConnector server = (IMultiplayerConnector) connection;
+		if (game.getMap() == null) {
+			MapDownloadDialog.confirm(this, server, game, () -> {
+				if (server != getConnection() || newMatch == null) return;
+				List<MapLoader> maps = MapList.getDefaultList().getFreshMaps().getItems();
+				newMatch.setMapLoaders(maps);
+				// The LAN panel is created without a single-player picker.
+				if (openSinglePlayerPanel != null) openSinglePlayerPanel.setMapLoaders(maps);
+				joinMatch(server, game);
+			});
+		} else {
+			joinMatch(server, game);
+		}
+	}
+
+	private void joinMatch(IMultiplayerConnector server, IJoinableGame game) {
+		MapLoader map = (MapLoader) game.getMap();
+		if (map == null) return;
+		IJoiningGame joiningGame = server.joinMultiplayerGame(game);
 		joiningGame.setListener(new IJoiningGameListener() {
 			@Override
 			public void joinProgressChanged(EProgressState state, float progress) {
@@ -119,7 +143,7 @@ public abstract class ServerConnectionPanel extends JPanel {
 			@Override
 			public void gameJoined(IJoinPhaseMultiplayerGameConnector connector) {
 				SwingUtilities.invokeLater(
-						() -> settlersFrame.showJoinMultiplayerMenu(connector, MapList.getDefaultList().getMapById(networkGameMapLoader.getMapId()), ((IMultiplayerConnector)getConnection()).getPlayerUUID()));
+						() -> settlersFrame.showJoinMultiplayerMenu(connector, map, server.getPlayerUUID()));
 			}
 		});
 	}

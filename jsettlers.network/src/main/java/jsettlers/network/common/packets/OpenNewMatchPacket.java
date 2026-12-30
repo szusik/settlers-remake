@@ -30,6 +30,15 @@ public class OpenNewMatchPacket extends Packet {
 	private int maxPlayers;
 	private MapInfoPacket mapInfo;
 	private long randomSeed;
+	private boolean mapOffered;
+
+	public boolean isMapOffered() {
+		return mapOffered;
+	}
+
+	public void offerMap() {
+		mapOffered = true;
+	}
 
 	public OpenNewMatchPacket() {
 	}
@@ -47,6 +56,9 @@ public class OpenNewMatchPacket extends Packet {
 		dos.writeInt(maxPlayers);
 		mapInfo.serialize(dos);
 		dos.writeLong(randomSeed);
+		if (mapOffered) {
+			dos.writeByte(1);
+		}
 	}
 
 	@Override
@@ -56,6 +68,7 @@ public class OpenNewMatchPacket extends Packet {
 		mapInfo = new MapInfoPacket();
 		mapInfo.deserialize(dis);
 		randomSeed = dis.readLong();
+		mapOffered = dis.available() > 0 && dis.readUnsignedByte() == 1;
 	}
 
 	public String getMatchName() {
@@ -81,6 +94,7 @@ public class OpenNewMatchPacket extends Packet {
 		result = prime * result + ((mapInfo == null) ? 0 : mapInfo.hashCode());
 		result = prime * result + ((matchName == null) ? 0 : matchName.hashCode());
 		result = prime * result + maxPlayers;
+		result = prime * result + (mapOffered ? 1 : 0);
 		result = prime * result + (int) (randomSeed ^ (randomSeed >>> 32));
 		return result;
 	}
@@ -106,6 +120,6 @@ public class OpenNewMatchPacket extends Packet {
 			return false;
 		if (maxPlayers != other.maxPlayers)
 			return false;
-		return randomSeed == other.randomSeed;
+		return mapOffered == other.mapOffered && randomSeed == other.randomSeed;
 	}
 }

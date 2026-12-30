@@ -26,6 +26,7 @@ import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.support.annotation.Nullable;
 import android.support.v4.app.Fragment;
+import android.support.v7.app.AlertDialog;
 import android.support.v7.widget.DividerItemDecoration;
 import android.support.v7.widget.LinearLayoutManager;
 import android.support.v7.widget.RecyclerView;
@@ -41,6 +42,7 @@ import io.reactivex.observers.DisposableSingleObserver;
 import io.reactivex.schedulers.Schedulers;
 import jsettlers.common.menu.IJoinableGame;
 import jsettlers.common.menu.IMapDefinition;
+import jsettlers.graphics.localization.Labels;
 import jsettlers.main.android.R;
 import jsettlers.main.android.core.resources.PreviewImageConverter;
 import jsettlers.main.android.core.ui.FragmentUtil;
@@ -106,6 +108,16 @@ public class JoinMultiPlayerPickerFragment extends Fragment {
 			adapter.setItems(joinableGames);
 		});
 
+		viewModel.getDownloadProgress().observe(this, progress -> {
+			String tag = "map_download_progress";
+			MapDownloadDialogFragment dialog = (MapDownloadDialogFragment) getChildFragmentManager().findFragmentByTag(tag);
+			if (progress != null && dialog == null) {
+				new MapDownloadDialogFragment().showNow(getChildFragmentManager(), tag);
+			} else if (progress == null && dialog != null) {
+				dialog.dismiss();
+			}
+		});
+		viewModel.getDownloadError().observe(this, result -> showDownloadError("map-transfer-" + result.name()));
 		viewModel.getJoiningState().observe(this, joiningViewState -> {
 			if (joiningViewState == null) {
 				dismissJoiningProgress();
@@ -113,6 +125,11 @@ public class JoinMultiPlayerPickerFragment extends Fragment {
 				setJoiningProgress(joiningViewState.getState(), joiningViewState.getProgress());
 			}
 		});
+	}
+
+	private void showDownloadError(String key) {
+		new AlertDialog.Builder(requireContext()).setTitle(Labels.getString("map-transfer-title"))
+				.setMessage(Labels.getString(key)).setPositiveButton(android.R.string.ok, null).show();
 	}
 
 	private void setJoiningProgress(String stateString, int progressPercentage) {
@@ -154,7 +171,15 @@ public class JoinMultiPlayerPickerFragment extends Fragment {
 
 			itemView.setOnClickListener(view -> {
 				int position = mapHolder.getAdapterPosition();
-				viewModel.joinableGameSelected(joinableGames[position]);
+				if (position == RecyclerView.NO_POSITION) return;
+				IJoinableGame game = joinableGames[position];
+				if (game.getMap() != null) {
+					viewModel.joinableGameSelected(game);
+				} else if (!game.supportsMapTransfers()) {
+					showDownloadError("map-transfer-OUTDATED");
+				} else {
+					MapDownloadDialogFragment.create(game).show(getChildFragmentManager(), "confirm_map_download");
+				}
 			});
 
 			return mapHolder;
@@ -189,17 +214,17 @@ public class JoinMultiPlayerPickerFragment extends Fragment {
 
 			public void bind(IJoinableGame joinableGame) {
 				IMapDefinition mapDefinition = joinableGame.getMap();
-				if (mapDefinition == null)
-					return;
-
+				if (subscription != null) subscription.dispose();
+				mapPreviewImageView.setImageDrawable(null);
 				hostNameTextView.setText(joinableGame.getName());
+				if (mapDefinition == null) {
+					mapNameTextView.setText(joinableGame.getMapName());
+					playerCountTextView.setText(Labels.getString("map-transfer-missing"));
+					return;
+				}
 				mapNameTextView.setText(mapDefinition.getDisplayName());
 
 				playerCountTextView.setText(mapDefinition.getMinPlayers() + "-" + mapDefinition.getMaxPlayers());
-
-				if (subscription != null) {
-					subscription.dispose();
-				}
 
 				subscription = PreviewImageConverter.toBitmap(mapDefinition.getImage(), limitImageLoadingSemaphore)
 						.subscribeOn(Schedulers.io())

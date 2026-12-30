@@ -29,4 +29,9 @@ public interface IJoinableGame {
 	String getName();
 
 	IMapDefinition getMap();
+
+	/** These fields are advertised even when getMap() is null. */
+	String getMapId();
+	String getMapName();
+	boolean supportsMapTransfers();
 }

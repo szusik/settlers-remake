@@ -29,6 +29,15 @@ import jsettlers.network.infrastructure.channel.packet.Packet;
 public class ArrayOfMatchInfosPacket extends Packet {
 
 	private MatchInfoPacket[] matches;
+	private boolean mapTransfers;
+
+	public boolean supportsMapTransfers() {
+		return mapTransfers;
+	}
+
+	public void enableMapTransfers() {
+		mapTransfers = true;
+	}
 
 	public ArrayOfMatchInfosPacket() {
 	}
@@ -43,6 +52,10 @@ public class ArrayOfMatchInfosPacket extends Packet {
 		for (int i = 0; i < matches.length; i++) {
 			matches[i].serialize(dos);
 		}
+		// Channel frames are length-delimited. Legacy readers skip trailing bytes.
+		if (mapTransfers) {
+			dos.writeByte(1);
+		}
 	}
 
 	@Override
@@ -54,6 +67,7 @@ public class ArrayOfMatchInfosPacket extends Packet {
 			matches[i] = new MatchInfoPacket();
 			matches[i].deserialize(dis);
 		}
+		mapTransfers = dis.available() > 0 && dis.readUnsignedByte() == 1;
 	}
 
 	public MatchInfoPacket[] getMatches() {
@@ -69,6 +83,7 @@ public class ArrayOfMatchInfosPacket extends Packet {
 		final int prime = 31;
 		int result = 1;
 		result = prime * result + Arrays.hashCode(matches);
+		result = prime * result + (mapTransfers ? 1 : 0);
 		return result;
 	}
 
@@ -81,6 +96,6 @@ public class ArrayOfMatchInfosPacket extends Packet {
 		if (getClass() != obj.getClass())
 			return false;
 		ArrayOfMatchInfosPacket other = (ArrayOfMatchInfosPacket) obj;
-		return Arrays.equals(matches, other.matches);
+		return mapTransfers == other.mapTransfers && Arrays.equals(matches, other.matches);
 	}
 }
