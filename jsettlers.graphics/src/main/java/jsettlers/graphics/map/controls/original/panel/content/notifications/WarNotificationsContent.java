@@ -5,14 +5,18 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
+import go.graphics.EPrimitiveType;
 import go.graphics.GLDrawContext;
+import go.graphics.UnifiedDrawHandle;
 import go.graphics.text.EFontSize;
+import go.graphics.text.TextDrawer;
 import jsettlers.common.action.Action;
 import jsettlers.common.menu.messages.IMessage;
 import jsettlers.common.position.ShortPoint2D;
 import jsettlers.graphics.action.ActionFireable;
 import jsettlers.graphics.action.ExecutableAction;
 import jsettlers.graphics.localization.Labels;
+import jsettlers.graphics.map.MapDrawContext;
 import jsettlers.graphics.map.controls.original.panel.content.AbstractContentProvider;
 import jsettlers.graphics.map.controls.original.panel.content.RowListPanel;
 import jsettlers.graphics.ui.Label;
@@ -72,6 +76,8 @@ public class WarNotificationsContent extends AbstractContentProvider {
 	}
 
 	private final class AttackList extends RowListPanel<IMessage> {
+		private UnifiedDrawHandle flagQuad;
+
 		private AttackList() {
 			super(5);
 		}
@@ -85,8 +91,24 @@ public class WarNotificationsContent extends AbstractContentProvider {
 		protected void drawRow(GLDrawContext gl, IMessage message, int index, float left, float bottom, float width, float height) {
 			float top = bottom + height;
 			ShortPoint2D position = message.getPosition();
-			float used = drawWrapped(gl.getTextDrawer(EFontSize.NORMAL), position.x + ", " + position.y, left, top, width, 1, TEXT_COLOR);
+			TextDrawer heading = gl.getTextDrawer(EFontSize.NORMAL);
+			float inset = 0;
+			if (message.getSender() >= 0) {
+				float size = heading.getHeight("Ajg");
+				drawFlag(gl, message.getSender(), left, top - size * 1.15f, size);
+				inset = size * 1.4f;
+			}
+			float used = drawWrapped(heading, position.x + ", " + position.y, left + inset, top, width - inset, 1, TEXT_COLOR);
 			drawWrapped(gl.getTextDrawer(EFontSize.SMALL), Labels.getString(message.getMessageLabel()), left, top - used, width, 3, SECONDARY_TEXT_COLOR);
+		}
+
+		private void drawFlag(GLDrawContext gl, byte player, float x, float y, float size) {
+			if (flagQuad == null || !flagQuad.isValid()) {
+				flagQuad = gl.createUnifiedDrawCall(4, "attack flag", null, null, new float[] {0, 0, 0, 1, 1, 1, 1, 0});
+			}
+			float pole = Math.max(1, size * .1f);
+			flagQuad.drawSimple(EPrimitiveType.Quad, x, y, 0, pole, size, SECONDARY_TEXT_COLOR, 1);
+			flagQuad.drawSimple(EPrimitiveType.Quad, x + pole, y + size * .4f, 0, size * .9f, size * .6f, MapDrawContext.getPlayerColor(player), 1);
 		}
 
 		@Override
