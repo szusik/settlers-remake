@@ -271,17 +271,7 @@ public class JoinGamePanel extends BackgroundPanel {
 					initializeChatFor(connector);
 					setStartButtonActionListener(e -> connector.startGame());
 					connector.getSlots().setListener(changingSlots -> onSlotsChanged(changingSlots, connector, myId, true));
-					connector.setMultiplayerListener(new IMultiplayerListener() {
-						@Override
-						public void gameIsStarting(IStartingGame game) {
-							settlersFrame.showStartingGamePanel(game);
-						}
-
-						@Override
-						public void gameAborted() {
-							settlersFrame.showMainMenu();
-						}
-					});
+					connector.setMultiplayerListener(multiplayerListener);
 
 					onSlotsChanged(connector.getSlots(), connector, myId, true); // init the UI with the players
 					numberOfPlayersComboBox.informGame(connector);
@@ -309,22 +299,25 @@ public class JoinGamePanel extends BackgroundPanel {
 		prepareUiFor(mapLoader);
 
 		joinMultiPlayerMap.getSlots().setListener(changingSlots -> onSlotsChanged(changingSlots, joinMultiPlayerMap, playerUUID, false));
-		joinMultiPlayerMap.setMultiplayerListener(new IMultiplayerListener() {
-			@Override
-			public void gameIsStarting(IStartingGame game) {
-				settlersFrame.showStartingGamePanel(game);
-			}
-
-			@Override
-			public void gameAborted() {
-				settlersFrame.showMainMenu();
-			}
-		});
+		joinMultiPlayerMap.setMultiplayerListener(multiplayerListener);
 		initializeChatFor(joinMultiPlayerMap);
 
 		onSlotsChanged(joinMultiPlayerMap.getSlots(), joinMultiPlayerMap, playerUUID, false); // init the UI with the players
 		numberOfPlayersComboBox.informGame(null);
 	}
+
+	// Match callbacks arrive on the network thread, even when the local player starts.
+	private final IMultiplayerListener multiplayerListener = new IMultiplayerListener() {
+		@Override
+		public void gameIsStarting(IStartingGame game) {
+			SwingUtilities.invokeLater(() -> settlersFrame.showStartingGamePanel(game));
+		}
+
+		@Override
+		public void gameAborted() {
+			SwingUtilities.invokeLater(() -> settlersFrame.showMainMenu());
+		}
+	};
 
 	private void initializeChatFor(IJoinPhaseMultiplayerGameConnector joinMultiPlayerMap) {
 		joinMultiPlayerMap.setChatListener(new IChatMessageListener() {

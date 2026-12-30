@@ -29,6 +29,7 @@ import jsettlers.common.menu.IStartedGame;
 import jsettlers.common.menu.IStartingGame;
 import jsettlers.common.menu.IStartingGameListener;
 import jsettlers.graphics.localization.Labels;
+import jsettlers.graphics.map.MapContent;
 import jsettlers.graphics.map.draw.ImageProvider;
 import jsettlers.main.swing.JSettlersFrame;
 import jsettlers.main.swing.lookandfeel.ELFStyle;
@@ -42,6 +43,7 @@ public class StartingGamePanel extends BackgroundPanel implements IStartingGameL
 
 	private final JLabel messageLabel = new JLabel("", SwingConstants.CENTER);
 	private final JSettlersFrame settlersFrame;
+	private MapContent pendingContent;
 
 	public StartingGamePanel(JSettlersFrame settlersFrame) {
 		this.settlersFrame = settlersFrame;
@@ -79,7 +81,9 @@ public class StartingGamePanel extends BackgroundPanel implements IStartingGameL
 
 	@Override
 	public IMapInterfaceConnector preLoadFinished(IStartedGame game) {
-		return settlersFrame.showStartedGame(game);
+		// The game thread still needs to attach the GUI and restore the camera before rendering.
+		pendingContent = settlersFrame.prepareGameContent(game);
+		return pendingContent.getInterfaceConnector();
 	}
 
 	@Override
@@ -91,12 +95,19 @@ public class StartingGamePanel extends BackgroundPanel implements IStartingGameL
 			errorMessage = Labels.getString("errordlg-start-failed") + " " + exception.getMessage();
 		}
 
-		JOptionPane.showMessageDialog(settlersFrame, errorMessage, Labels.getString("errordlg-header"), JOptionPane.ERROR_MESSAGE);
-		settlersFrame.showMainMenu();
+		pendingContent = null;
+		SwingUtilities.invokeLater(() -> {
+			JOptionPane.showMessageDialog(settlersFrame, errorMessage, Labels.getString("errordlg-header"), JOptionPane.ERROR_MESSAGE);
+			settlersFrame.showMainMenu();
+		});
 	}
 
 	@Override
 	public void startFinished() {
+		MapContent content = pendingContent;
+		pendingContent = null;
+		System.out.println("Game startup finished, scheduling desktop renderer");
+		SwingUtilities.invokeLater(() -> settlersFrame.setContent(content));
 	}
 
 	@Override

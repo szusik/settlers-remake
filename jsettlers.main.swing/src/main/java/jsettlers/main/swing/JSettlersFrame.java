@@ -31,6 +31,7 @@ import go.graphics.area.Area;
 import go.graphics.region.Region;
 import go.graphics.sound.SoundPlayer;
 import go.graphics.swing.AreaContainer;
+import go.graphics.swing.contextcreator.ContextException;
 import go.graphics.swing.sound.SwingSoundPlayer;
 
 import jsettlers.common.CommitInfo;
@@ -127,8 +128,12 @@ public class JSettlersFrame extends JFrame {
 	}
 
 	public void showStartingGamePanel(IStartingGame startingGame) {
-		startingGamePanel.setStartingGame(startingGame);
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(() -> showStartingGamePanel(startingGame));
+			return;
+		}
 		setNewContentPane(startingGamePanel);
+		startingGamePanel.setStartingGame(startingGame);
 	}
 
 	private void setNewContentPane(Container newContent) {
@@ -154,19 +159,27 @@ public class JSettlersFrame extends JFrame {
 		Area area = new Area();
 		area.set(region);
 
-		int fpsLimit = SettingsManager.getInstance().getFpsLimit();
-		if(fpsLimit != 0) {
-			redrawTimer = new Timer((int)(1000.0f/fpsLimit), e -> region.requestRedraw());
+		SettingsManager settings = SettingsManager.getInstance();
+		int fpsLimit = settings.getFpsLimit();
+		areaContainer = new AreaContainer(area, settings.getBackend(), settings.isGraphicsDebug(), settings.getGuiScale()) {
+			@Override
+			public void resizeContext(int width, int height) throws ContextException {
+				super.resizeContext(width, height);
+				System.out.println("Game renderer resized to " + width + "x" + height);
+			}
+		};
+		areaContainer.updateFPSLimit(fpsLimit);
+		setNewContentPane(areaContainer);
+		// Lay out the native canvas before the first repaint, even without window focus.
+		validate();
+		areaContainer.notifyResize();
+		System.out.println("Game canvas installed, backend=" + settings.getBackend() + ", focused=" + isFocused());
+
+		if (fpsLimit != 0) {
+			redrawTimer = new Timer((int) (1000.0f / fpsLimit), e -> region.requestRedraw());
 			redrawTimer.setInitialDelay(0);
 			redrawTimer.start();
 		}
-
-		SwingUtilities.invokeLater(() -> {
-			setContentPane(areaContainer = new AreaContainer(area, SettingsManager.getInstance().getBackend(), SettingsManager.getInstance().isGraphicsDebug(), SettingsManager.getInstance().getGuiScale()));
-			areaContainer.updateFPSLimit(fpsLimit);
-			revalidate();
-			repaint();
-		});
 	}
 
 	public void showNewSinglePlayerGameMenu(MapLoader mapLoader) {
@@ -195,9 +208,14 @@ public class JSettlersFrame extends JFrame {
 	}
 
 	public IMapInterfaceConnector showStartedGame(IStartedGame startedGame) {
-		MapContent content = new MapContent(startedGame, soundPlayer, ETextDrawPosition.DESKTOP);
+		MapContent content = prepareGameContent(startedGame);
 		SwingUtilities.invokeLater(() -> setContent(content));
-		startedGame.setGameExitListener(exitGame -> SwingUtilities.invokeLater(() -> showEndgameStatistics(exitGame)));
 		return content.getInterfaceConnector();
+	}
+
+	public MapContent prepareGameContent(IStartedGame startedGame) {
+		MapContent content = new MapContent(startedGame, soundPlayer, ETextDrawPosition.DESKTOP);
+		startedGame.setGameExitListener(exitGame -> SwingUtilities.invokeLater(() -> showEndgameStatistics(exitGame)));
+		return content;
 	}
 }

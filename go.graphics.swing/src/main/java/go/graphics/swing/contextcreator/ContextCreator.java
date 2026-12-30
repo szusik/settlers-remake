@@ -20,8 +20,6 @@ import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
 import java.awt.geom.AffineTransform;
 
-import javax.swing.SwingUtilities;
-
 import go.graphics.swing.ContextContainer;
 
 public abstract class ContextCreator<T extends Component> implements ComponentListener{
@@ -69,23 +67,20 @@ public abstract class ContextCreator<T extends Component> implements ComponentLi
 
 	@Override
 	public void componentResized(ComponentEvent componentEvent) {
-		if(!SwingUtilities.windowForComponent(canvas).isFocused()) return;
+		// A remote player can start the match while this window is in the background.
+		// Focus changes need not generate another resize event.
+		GraphicsConfiguration configuration = canvas.getGraphicsConfiguration();
+		int canvasWidth = canvas.getWidth();
+		int canvasHeight = canvas.getHeight();
+		if (configuration == null || canvasWidth <= 0 || canvasHeight <= 0) {
+			return;
+		}
 
+		AffineTransform scale = configuration.getDefaultTransform();
 		synchronized (wnd_lock) {
-			AffineTransform scaleInfo = canvas.getGraphicsConfiguration().getDefaultTransform();
-
-			double scaleX = 1;
-			double scaleY = 1;
-			if(scaleInfo != null) {
-				scaleX = scaleInfo.getScaleX();
-				scaleY = scaleInfo.getScaleX();
-			}
-			new_width = (int) (canvas.getWidth()*scaleX);
-			new_height = (int) (canvas.getHeight()*scaleY);
+			new_width = Math.max(1, (int) (canvasWidth * scale.getScaleX()));
+			new_height = Math.max(1, (int) (canvasHeight * scale.getScaleY()));
 			change_res = true;
-
-			if(new_width == 0) new_width = 1;
-			if(new_height == 0) new_height = 1;
 		}
 	}
 
