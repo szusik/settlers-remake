@@ -112,6 +112,7 @@ public class MapObjectDrawer {
 
 
 	private static final int OBJECTS_FILE   = 1;
+	private static final int BUILDING_SITE_SIGN_SEQUENCE = 93;
 	private static final int BUILDINGS_FILE = 13;
 
 	private static final int   TREE_TYPES              = 7;
@@ -559,7 +560,7 @@ public class MapObjectDrawer {
 				break;
 
 			case BUILDINGSITE_SIGN:
-				drawByProgress(x, y, 0, OBJECTS_FILE, 93, object.getStateProgress(), color);
+				drawByProgress(x, y, 0, OBJECTS_FILE, BUILDING_SITE_SIGN_SEQUENCE, object.getStateProgress(), color);
 				break;
 
 			case BUILDINGSITE_POST:
@@ -1378,6 +1379,9 @@ public class MapObjectDrawer {
 			}
 		} else if (state >= .01f) {
 			drawBuildingConstruction(x, y, color, variant, state);
+		} else if (variant.isMine()) {
+			// Mines skip terrain flattening, so they have no separate site sign.
+			drawByProgress(x, y, 0, OBJECTS_FILE, BUILDING_SITE_SIGN_SEQUENCE, 0, color);
 		}
 
 		if (building.isSelected()) {
