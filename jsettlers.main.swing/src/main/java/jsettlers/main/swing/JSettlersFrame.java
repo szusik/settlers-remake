@@ -35,6 +35,8 @@ import go.graphics.swing.contextcreator.ContextException;
 import go.graphics.swing.sound.SwingSoundPlayer;
 
 import jsettlers.common.CommitInfo;
+import jsettlers.common.action.Action;
+import jsettlers.common.action.EActionType;
 import jsettlers.common.menu.IJoinPhaseMultiplayerGameConnector;
 import jsettlers.common.menu.IMapInterfaceConnector;
 import jsettlers.common.menu.IMultiplayerConnector;
@@ -42,7 +44,9 @@ import jsettlers.common.menu.IStartedGame;
 import jsettlers.common.menu.IStartingGame;
 import jsettlers.graphics.map.ETextDrawPosition;
 import jsettlers.graphics.map.MapContent;
+import jsettlers.logic.constants.MatchConstants;
 import jsettlers.logic.map.loading.MapLoader;
+import jsettlers.network.client.NetworkClient;
 import jsettlers.main.swing.menu.joinpanel.JoinGamePanel;
 import jsettlers.main.swing.menu.mainmenu.MainMenuPanel;
 import jsettlers.main.swing.menu.startinggamemenu.StartingGamePanel;
@@ -64,6 +68,7 @@ public class JSettlersFrame extends JFrame {
 	private Timer redrawTimer;
 	private boolean fullScreen = false;
 	private AreaContainer areaContainer;
+	private ConnectionLostDialog connectionLostDialog;
 
 	JSettlersFrame() throws HeadlessException {
 		setTitle("JSettlers - Version: " + CommitInfo.COMMIT_HASH_SHORT);
@@ -180,6 +185,7 @@ public class JSettlersFrame extends JFrame {
 			redrawTimer.setInitialDelay(0);
 			redrawTimer.start();
 		}
+		if (connectionLostDialog != null) connectionLostDialog.startListening();
 	}
 
 	public void showNewSinglePlayerGameMenu(MapLoader mapLoader) {
@@ -198,6 +204,10 @@ public class JSettlersFrame extends JFrame {
 	}
 
 	public void showEndgameStatistics(IStartedGame game) {
+		if (connectionLostDialog != null) {
+			connectionLostDialog.stopListening();
+			connectionLostDialog = null;
+		}
 		if(areaContainer != null) {
 			areaContainer.disposeAll();
 			areaContainer = null;
@@ -215,6 +225,10 @@ public class JSettlersFrame extends JFrame {
 
 	public MapContent prepareGameContent(IStartedGame startedGame) {
 		MapContent content = new MapContent(startedGame, soundPlayer, ETextDrawPosition.DESKTOP);
+		if (startedGame.isMultiplayerGame() && MatchConstants.networkStatus() instanceof NetworkClient) {
+			connectionLostDialog = new ConnectionLostDialog(this, startedGame, (NetworkClient) MatchConstants.networkStatus(),
+					() -> content.fireAction(new Action(EActionType.EXIT)));
+		}
 		startedGame.setGameExitListener(exitGame -> SwingUtilities.invokeLater(() -> showEndgameStatistics(exitGame)));
 		return content;
 	}

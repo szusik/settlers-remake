@@ -83,6 +83,8 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 	private volatile boolean closeRequested = false;
 	private volatile boolean connectionLost = false;
 	private Runnable connectionLostListener;
+	private Runnable playerLeftListener;
+	private boolean playerLeftPending;
 
 	/**
 	 * 
@@ -351,7 +353,31 @@ public class NetworkClient implements ITaskScheduler, INetworkConnector, INetwor
 			channel.removeListener(NetworkConstants.ENetworkKey.CHAT_MESSAGE);
 		} else {
 			this.matchInfo = updatedInfo;
+			if (state == EPlayerState.IN_RUNNING_MATCH) {
+				Runnable listener;
+				synchronized (this) {
+					listener = playerLeftListener;
+					playerLeftPending = listener == null;
+				}
+				if (listener != null) listener.run();
+			}
 		}
+	}
+
+	/** A player can leave after match start but before the desktop UI is ready. */
+	public void setPlayerLeftListener(Runnable listener) {
+		boolean notify;
+		synchronized (this) {
+			playerLeftListener = listener;
+			notify = listener != null && playerLeftPending && isConnected();
+			playerLeftPending = false;
+		}
+		if (notify) listener.run();
+	}
+
+	/** Closing only the channel preserves the clock for the normal offline takeover path. */
+	public void disconnectForOfflinePlay() {
+		if (isConnected() && !closeRequested) channel.close();
 	}
 
 	void matchStartedEvent() {
