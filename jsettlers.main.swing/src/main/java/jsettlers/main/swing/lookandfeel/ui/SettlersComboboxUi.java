@@ -48,6 +48,8 @@ public class SettlersComboboxUi extends BasicComboBoxUI {
 		super.installUI(c);
 		c.setOpaque(false);
 
+		// Keep the dropdown in its own window, above the lobby and its scroll panes.
+		((JComboBox<?>) c).setLightWeightPopupEnabled(false);
 		((JComboBox<?>) c).setRenderer(new SettlersListCellRenderer());
 		c.setBorder(BorderFactory.createLineBorder(Color.WHITE));
 		c.setFont(UIDefaults.FONT_SMALL);
