@@ -41,6 +41,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import biz.laenger.android.vpbs.ViewPagerBottomSheetBehavior;
@@ -52,6 +53,7 @@ import jsettlers.common.selectable.ISelectionSet;
 import jsettlers.graphics.localization.Labels;
 import jsettlers.graphics.map.MapContent;
 import jsettlers.graphics.map.draw.ImageProvider;
+import jsettlers.graphics.messages.WarNotifications;
 import jsettlers.logic.constants.MatchConstants;
 import jsettlers.main.android.R;
 import jsettlers.main.android.core.AndroidPreferences;
@@ -61,6 +63,7 @@ import jsettlers.main.android.core.controls.SelectionControls;
 import jsettlers.main.android.core.controls.SelectionGroups;
 import jsettlers.main.android.core.controls.SelectionListener;
 import jsettlers.main.android.core.controls.TaskControls;
+import jsettlers.main.android.core.events.DrawEvents;
 import jsettlers.main.android.core.navigation.BackPressedListener;
 import jsettlers.main.android.core.ui.FragmentUtil;
 import jsettlers.main.android.gameplay.controlsmenu.buildings.BuildingsMenuFragment;
@@ -89,6 +92,7 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 	private static final String TAG_FRAGMENT_SETTLERS_MENU = "com.jsettlers.settlersmenufragment";
 	private static final String TAG_FRAGMENT_BUILD_QUEUE_MENU = "com.jsettlers.buildqueuemenufragment";
 	private static final String TAG_FRAGMENT_BUILDING_ALERTS_MENU = "com.jsettlers.buildingalertsmenufragment";
+	private static final String TAG_FRAGMENT_WAR_ALERTS_MENU = "com.jsettlers.waralertsmenufragment";
 	private static final String SAVE_BOTTOM_SHEET_STATE = "save_bottom_sheet_state";
 
 	private SelectionControls selectionControls;
@@ -108,6 +112,8 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 	View bottomSheet;
 	@ViewById(R.id.button_building_alerts_menu)
 	View buildingAlertsButton;
+	@ViewById(R.id.button_war_alerts_menu)
+	ImageButton warAlertsButton;
 	@ViewById(R.id.performance_overlay)
 	PerformanceOverlayView performanceOverlay;
 	@ViewById(R.id.layout_selection_groups)
@@ -134,6 +140,22 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 		taskControls = controlsResolver.getTaskControls();
 		gameMenu = controlsResolver.getGameMenu();
 		addMapViews(controlsResolver.getMapContent());
+		warAlertsButton.setContentDescription(Labels.getString("war_notifications_title"));
+		WarNotifications attacks = controlsResolver.getMapContent().getWarNotifications();
+		new DrawEvents(controlsResolver.getDrawControls()).observe(getViewLifecycleOwner(), ignored -> {
+			if (attacks.hasUnread() && isMenuOpen() && getChildFragmentManager().findFragmentByTag(TAG_FRAGMENT_WAR_ALERTS_MENU) != null) {
+				attacks.markRead();
+			}
+			boolean unread = attacks.hasUnread();
+			if (warAlertsButton.isActivated() != unread) {
+				warAlertsButton.setActivated(unread);
+				if (unread) {
+					warAlertsButton.setColorFilter(getResources().getColor(R.color.accent));
+				} else {
+					warAlertsButton.clearColorFilter();
+				}
+			}
+		});
 		performanceOverlay.setNetworkStatus(MatchConstants.networkStatus(), MatchConstants.syncChecker());
 		selectionGroups = controlsResolver.getSelectionGroups();
 	}
@@ -374,6 +396,18 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 		if (getChildFragmentManager().findFragmentByTag(TAG_FRAGMENT_BUILDING_ALERTS_MENU) == null) {
 			getChildFragmentManager().beginTransaction()
 					.replace(R.id.container_menu, BuildQueueMenuFragment.newAlertsInstance(), TAG_FRAGMENT_BUILDING_ALERTS_MENU)
+					.commit();
+		}
+	}
+
+	@Click(R.id.button_war_alerts_menu)
+	void showWarAlertsMenu() {
+		removeSelectionMenu();
+		showMenu();
+
+		if (getChildFragmentManager().findFragmentByTag(TAG_FRAGMENT_WAR_ALERTS_MENU) == null) {
+			getChildFragmentManager().beginTransaction()
+					.replace(R.id.container_menu, BuildQueueMenuFragment.newWarAlertsInstance(), TAG_FRAGMENT_WAR_ALERTS_MENU)
 					.commit();
 		}
 	}

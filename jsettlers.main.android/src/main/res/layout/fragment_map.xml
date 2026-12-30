@@ -58,18 +58,24 @@
 					android:layout_height="wrap_content"
 					android:text="@string/settlers"/>
 
-				<Button
+				<android.support.v7.widget.AppCompatImageButton
 					android:id="@+id/button_build_queue_menu"
-					android:layout_width="0dp"
-					android:layout_weight="1"
-					android:layout_height="wrap_content"
-					android:text="@string/build_queue"/>
+					android:layout_width="48dp"
+					android:layout_height="48dp"
+					android:contentDescription="@string/build_queue"
+					app:srcCompat="@drawable/ic_build_queue"/>
 
 				<ImageButton
 					android:id="@+id/button_building_alerts_menu"
 					android:layout_width="48dp"
 					android:layout_height="48dp"
 					android:src="@android:drawable/ic_dialog_email"/>
+
+				<android.support.v7.widget.AppCompatImageButton
+					android:id="@+id/button_war_alerts_menu"
+					android:layout_width="48dp"
+					android:layout_height="48dp"
+					app:srcCompat="@drawable/ic_war"/>
 
 			</LinearLayout>
 

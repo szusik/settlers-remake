@@ -31,15 +31,24 @@ import jsettlers.main.android.R;
 @EFragment(R.layout.menu_view_pager)
 public class BuildQueueMenuFragment extends Fragment {
 	private static final String SHOW_ALERTS = "show_alerts";
+	private static final String SHOW_WAR_ALERTS = "show_war_alerts";
 
 	public static BuildQueueMenuFragment newInstance() {
 		return new BuildQueueMenuFragment_();
 	}
 
 	public static BuildQueueMenuFragment newAlertsInstance() {
+		return newAlertsInstance(SHOW_ALERTS);
+	}
+
+	public static BuildQueueMenuFragment newWarAlertsInstance() {
+		return newAlertsInstance(SHOW_WAR_ALERTS);
+	}
+
+	private static BuildQueueMenuFragment newAlertsInstance(String key) {
 		BuildQueueMenuFragment fragment = newInstance();
 		Bundle arguments = new Bundle();
-		arguments.putBoolean(SHOW_ALERTS, true);
+		arguments.putBoolean(key, true);
 		fragment.setArguments(arguments);
 		return fragment;
 	}
@@ -51,7 +60,8 @@ public class BuildQueueMenuFragment extends Fragment {
 	void setupBottomSheet() {
 		Bundle arguments = getArguments();
 		boolean showAlerts = arguments != null && arguments.getBoolean(SHOW_ALERTS);
-		if (showAlerts) {
+		boolean showWarAlerts = arguments != null && arguments.getBoolean(SHOW_WAR_ALERTS);
+		if (showAlerts || showWarAlerts) {
 			getView().findViewById(R.id.circle_indicator).setVisibility(View.GONE);
 		}
 		BottomSheetUtils.setupViewPager(viewPager); // lets the list scroll inside of the bottom sheet
@@ -63,6 +73,9 @@ public class BuildQueueMenuFragment extends Fragment {
 
 			@Override
 			public Fragment getItem(int position) {
+				if (showWarAlerts) {
+					return new WarAlertsFragment();
+				}
 				return showAlerts ? new BuildingAlertsFragment() : BuildQueueFragment.newInstance();
 			}
 		});

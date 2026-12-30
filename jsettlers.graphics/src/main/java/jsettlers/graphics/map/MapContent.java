@@ -102,6 +102,7 @@ import jsettlers.graphics.map.draw.ImageProvider;
 import jsettlers.graphics.map.draw.MapObjectDrawer;
 import jsettlers.graphics.messages.BuildingNotifications;
 import jsettlers.graphics.messages.Messenger;
+import jsettlers.graphics.messages.WarNotifications;
 import jsettlers.graphics.sound.BackgroundSound;
 import jsettlers.graphics.sound.MusicManager;
 import jsettlers.graphics.sound.SoundManager;
@@ -199,6 +200,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 	private final FramerateComputer framerate = new FramerateComputer();
 
 	private final Messenger messenger;
+	private final WarNotifications warNotifications = new WarNotifications();
 	private final BuildingNotifications buildingNotifications = new BuildingNotifications();
 	private volatile List<BuildingWarningHit> buildingWarningHits = Collections.emptyList();
 	private final SoundManager soundmanager;
@@ -1184,6 +1186,8 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 			case ATTACKED:
 				if (textDrawPosition == ETextDrawPosition.DESKTOP) {
 					controls.addWarMessage(message);
+				} else if (textDrawPosition == ETextDrawPosition.MOBILE) {
+					warNotifications.add(message);
 				}
 				soundmanager.playSound(NOTIFY_ATTACKED_SOUND_ID, 1);
 				break;
@@ -1192,6 +1196,10 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
 				break;
 			}
 		}
+	}
+
+	public WarNotifications getWarNotifications() {
+		return warNotifications;
 	}
 
 	public BuildingNotifications getBuildingNotifications() {
