@@ -53,6 +53,7 @@ import jsettlers.common.selectable.ISelectionSet;
 import jsettlers.graphics.localization.Labels;
 import jsettlers.graphics.map.MapContent;
 import jsettlers.graphics.map.draw.ImageProvider;
+import jsettlers.graphics.messages.BuildingNotifications;
 import jsettlers.graphics.messages.WarNotifications;
 import jsettlers.logic.constants.MatchConstants;
 import jsettlers.main.android.R;
@@ -111,7 +112,7 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 	@ViewById(R.id.bottom_sheet)
 	View bottomSheet;
 	@ViewById(R.id.button_building_alerts_menu)
-	View buildingAlertsButton;
+	ImageButton buildingAlertsButton;
 	@ViewById(R.id.button_war_alerts_menu)
 	ImageButton warAlertsButton;
 	@ViewById(R.id.performance_overlay)
@@ -141,23 +142,34 @@ public class MapFragment extends Fragment implements SelectionListener, BackPres
 		gameMenu = controlsResolver.getGameMenu();
 		addMapViews(controlsResolver.getMapContent());
 		warAlertsButton.setContentDescription(Labels.getString("war_notifications_title"));
+		BuildingNotifications buildings = controlsResolver.getMapContent().getBuildingNotifications();
 		WarNotifications attacks = controlsResolver.getMapContent().getWarNotifications();
 		new DrawEvents(controlsResolver.getDrawControls()).observe(getViewLifecycleOwner(), ignored -> {
-			if (attacks.hasUnread() && isMenuOpen() && getChildFragmentManager().findFragmentByTag(TAG_FRAGMENT_WAR_ALERTS_MENU) != null) {
-				attacks.markRead();
-			}
-			boolean unread = attacks.hasUnread();
-			if (warAlertsButton.isActivated() != unread) {
-				warAlertsButton.setActivated(unread);
-				if (unread) {
-					warAlertsButton.setColorFilter(getResources().getColor(R.color.accent));
-				} else {
-					warAlertsButton.clearColorFilter();
+			if (isMenuOpen()) {
+				Fragment menu = getChildFragmentManager().findFragmentById(R.id.container_menu);
+				if (menu != null && TAG_FRAGMENT_BUILDING_ALERTS_MENU.equals(menu.getTag())) {
+					buildings.markRead();
+				} else if (menu != null && TAG_FRAGMENT_WAR_ALERTS_MENU.equals(menu.getTag())) {
+					attacks.markRead();
 				}
 			}
+			updateAlertIcon(buildingAlertsButton, buildings.hasUnread());
+			updateAlertIcon(warAlertsButton, attacks.hasUnread());
 		});
 		performanceOverlay.setNetworkStatus(MatchConstants.networkStatus(), MatchConstants.syncChecker());
 		selectionGroups = controlsResolver.getSelectionGroups();
+	}
+
+	private void updateAlertIcon(ImageButton button, boolean unread) {
+		if (button.isActivated() == unread) {
+			return;
+		}
+		button.setActivated(unread);
+		if (unread) {
+			button.setColorFilter(getResources().getColor(R.color.accent));
+		} else {
+			button.clearColorFilter();
+		}
 	}
 
 	@AfterViews

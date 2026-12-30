@@ -32,8 +32,28 @@ public final class BuildingNotifications {
 		return true;
 	}
 
-	public synchronized List<Entry> currentEntries() {
+	public synchronized boolean hasUnread() {
+		removeResolvedEntries();
+		for (Entry entry : entries) {
+			if (entry.unread) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public synchronized void markRead() {
+		for (Entry entry : entries) {
+			entry.unread = false;
+		}
+	}
+
+	private void removeResolvedEntries() {
 		entries.removeIf(entry -> entry.building.isDestroyed() || (!entry.commandResult && !entry.building.cannotWork()));
+	}
+
+	public synchronized List<Entry> currentEntries() {
+		removeResolvedEntries();
 		return new ArrayList<>(entries);
 	}
 
@@ -45,6 +65,7 @@ public final class BuildingNotifications {
 		private final IBuilding building;
 		private final String label;
 		private final boolean commandResult;
+		private boolean unread = true;
 
 		private Entry(IBuilding building, String label, boolean commandResult) {
 			this.building = building;
